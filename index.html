@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1724">
+  <meta name="description" content="NepRunner: an endless runner across Nepal, from the streets of Kathmandu to the snows of Everest.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>NepRunner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%237fb8e0'/%3E%3Cpath d='M4 54 24 20l10 16 8-10 18 28z' fill='%23f4f8fb'/%3E%3Cpath d='M4 54 24 20l10 16 8-10 18 28z' fill='none' stroke='%23556' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" aria-label="NepRunner game"></canvas>
+    <button id="pauseBtn" class="hidden" aria-label="Pause">&#10074;&#10074;</button>
+
+    <div id="menu" class="overlay">
+      <div class="card">
+        <div class="flags" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <h1>Nep<span>Runner</span></h1>
+        <p class="rotate">Turn your phone sideways for the best view.</p>
+        <p class="tag">An endless run across Nepal.</p>
+        <p class="cta">Tap or press <kbd>Space</kbd> to start</p>
+        <ul class="controls">
+          <li><b>Jump</b> Tap · <kbd>Space</kbd> · <kbd>↑</kbd></li>
+          <li><b>Slide</b> Swipe down · <kbd>↓</kbd></li>
+          <li><b>Pause</b> <kbd>P</kbd> · <kbd>Esc</kbd></li>
+        </ul>
+        <p class="best">Best: <span data-best>0</span> m</p>
+      </div>
+    </div>
+
+    <div id="gameover" class="overlay hidden">
+      <div class="card">
+        <p class="small">You made it to <span id="go-region">Kathmandu</span></p>
+        <p class="big"><span id="go-distance">0</span> m</p>
+        <p id="go-new" class="newbest hidden">New best!</p>
+        <p class="best">Best: <span data-best>0</span> m</p>
+        <p class="cta">Tap or press <kbd>Space</kbd> to run again</p>
+      </div>
+    </div>
+
+    <div id="paused" class="overlay hidden">
+      <div class="card">
+        <h2>Paused</h2>
+        <p class="cta">Tap or press <kbd>Space</kbd> to resume</p>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+// The runner: a young trail runner in a dhaka topi. Physics plus a simple vector run cycle.
+import { GROUND_Y } from './util.js';
+import { CONFIG } from './config.js';
+
+const SKIN = '#c68a5b';
+const SKIN_BACK = '#a8724a';
+const SHIRT = '#2e86de';
+const SHORTS = '#2d3436';
+const SHOE = '#f39c12';
+const TOPI = '#c0392b';
+const PACK = '#e17055';
+
+export class Player {
+  constructor() {
+    this.x = 180;
+    this.canDoubleJump = false; // unlocked in a later phase
+    this.reset();
+  }
+
+  reset() {
+    this.y = GROUND_Y;
+    this.vy = 0;
+    this.onGround = true;
+    this.jumps = 0;
+    this.slideT = 0;
+    this.pendingSlide = false;
+    this.phase = 0;
+    this.dead = false;
+    this.rot = 0;
+  }
+
+  get sliding() {
+    return this.slideT > 0 && this.onGround;
+  }
+
+  jump() {
+    if (this.dead) return false;
+    if (this.onGround) {
+      this.vy = -CONFIG.jumpVelocity;
+      this.onGround = false;
+      this.jumps = 1;
+      this.slideT = 0;
+      this.pendingSlide = false;
+      return true;
+    }
+    if (this.canDoubleJump && this.jumps < 2) {
+      this.vy = -CONFIG.doubleJumpVelocity;
+      this.jumps = 2;
+      return true;
+    }
+    return false;
+  }
+
+  // On the ground: slide. In the air: drop fast, then slide on landing.
+  slide() {
+    if (this.dead) return;
+    if (this.onGround) {
+      this.slideT = CONFIG.slideTime;
+    } else {
+      this.vy = Math.max(this.vy, CONFIG.fastFallVelocity);
+      this.pendingSlide = true;
+    }
+  }
+
+  // Keeps a slide going while the slide key is held.
+  holdSlide() {
+    if (this.onGround && this.slideT > 0) this.slideT = Math.max(this.slideT, 0.08);
+  }
+
+  die() {
+    this.dead = true;
+    this.onGround = false;
+    this.vy = -520;
+    this.slideT = 0;
+  }
+
+  update(dt, speed) {
+    if (this.dead) {
+      this.vy += CONFIG.gravity * dt;
+      this.y += this.vy * dt;
+      this.rot -= dt * 7;
+      return;
+    }
+    if (!this.onGround) {
+      this.vy += CONFIG.gravity * dt;
+      this.y += this.vy * dt;
+      if (this.y >= GROUND_Y) {
+        this.y = GROUND_Y;
+        this.vy = 0;
+        this.onGround = true;
+        this.jumps = 0;
+        if (this.pendingSlide) {
+          this.slideT = CONFIG.slideTime;
+          this.pendingSlide = false;
+        }
+      }
+    }
+    if (this.slideT > 0) this.slideT -= dt;
+    this.phase += dt * (6 + speed / 60);
+  }
+
+  hitbox() {
+    if (this.sliding) return { x: this.x - 20, y: this.y - 30, w: 40, h: 28 };
+    return { x: this.x - 13, y: this.y - 66, w: 26, h: 62 };
+  }
+
+  // ---------- Drawing ----------
+
+  draw(ctx) {
+    if (!this.dead) {
+      const lift = Math.min(1, (GROUND_Y - this.y) / 160);
+      ctx.fillStyle = `rgba(0,0,0,${0.22 * (1 - lift * 0.6)})`;
+      ctx.beginPath();
+      ctx.ellipse(this.x, GROUND_Y + 2, 20 * (1 - lift * 0.4), 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    if (this.dead) {
+      ctx.translate(0, -35);
+      ctx.rotate(this.rot);
+      ctx.translate(0, 35);
+    }
+    let pose;
+    if (this.sliding) pose = slidePose();
+    else if (!this.onGround && !this.dead) pose = airPose(this.vy);
+    else pose = runPose(this.phase);
+    drawFigure(ctx, pose);
+    ctx.restore();
+  }
+}
+
+// Poses are in local coordinates: (0, 0) is between the feet on the ground, +x is forward.
+function legFrom(hip, swing, bend) {
+  const knee = [hip[0] + 17 * Math.sin(swing), hip[1] + 17 * Math.cos(swing)];
+  const shin = swing - bend;
+  const foot = [knee[0] + 18 * Math.sin(shin), knee[1] + 18 * Math.cos(shin)];
+  return [knee, foot];
+}
+
+function armFrom(shoulder, swing) {
+  const elbow = [shoulder[0] + 13 * Math.sin(swing), shoulder[1] + 13 * Math.cos(swing)];
+  const fore = swing + 1.4;
+  const hand = [elbow[0] + 11 * Math.sin(fore), elbow[1] + 11 * Math.cos(fore)];
+  return [elbow, hand];
+}
+
+function runPose(p) {
+  const bob = -Math.abs(Math.cos(p)) * 2;
+  const hip = [0, -34 + bob];
+  const shoulder = [5, -58 + bob];
+  const legs = [0, Math.PI].map((o) => {
+    const a = Math.sin(p + o) * 0.85;
+    const bend = 0.25 + 1.1 * Math.max(0, Math.cos(p + o));
+    return legFrom(hip, a, bend);
+  });
+  const arms = [0, Math.PI].map((o) => armFrom(shoulder, -Math.sin(p + o) * 0.9));
+  return { hip, shoulder, head: [9, -68 + bob], legs, arms };
+}
+
+function airPose(vy) {
+  const rising = vy < 0;
+  const hip = [0, -36];
+  const shoulder = [5, -60];
+  return {
+    hip,
+    shoulder,
+    head: [9, -70],
+    legs: [legFrom(hip, rising ? 1.0 : 0.6, 1.6), legFrom(hip, -0.3, 1.2)],
+    arms: [armFrom(shoulder, -0.9), armFrom(shoulder, 1.4)],
+  };
+}
+
+function slidePose() {
+  return {
+    hip: [0, -12],
+    shoulder: [-14, -30],
+    head: [-18, -39],
+    legs: [[[14, -9], [31, -4]], [[12, -13], [27, -10]]],
+    arms: [[[-24, -20], [-28, -6]], [[-6, -24], [6, -28]]],
+  };
+}
+
+function stroke(ctx, pts, color, width) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.stroke();
+}
+
+function drawLeg(ctx, hip, [knee, foot], skin) {
+  stroke(ctx, [hip, knee, foot], skin, 7);
+  const mid = [hip[0] + (knee[0] - hip[0]) * 0.55, hip[1] + (knee[1] - hip[1]) * 0.55];
+  stroke(ctx, [hip, mid], SHORTS, 10);
+  ctx.fillStyle = SHOE;
+  ctx.beginPath();
+  ctx.ellipse(foot[0] + 3, foot[1], 6, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawFigure(ctx, pose) {
+  const { hip, shoulder, head, legs, arms } = pose;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  stroke(ctx, [shoulder, ...arms[1]], SKIN_BACK, 6);
+  drawLeg(ctx, hip, legs[1], SKIN_BACK);
+
+  // Small running pack on the back.
+  const bx = (hip[0] + shoulder[0]) / 2 - 9;
+  const by = (hip[1] + shoulder[1]) / 2 - 4;
+  ctx.fillStyle = PACK;
+  ctx.beginPath();
+  ctx.ellipse(bx, by, 7, 11, 0.15, 0, Math.PI * 2);
+  ctx.fill();
+
+  stroke(ctx, [hip, shoulder], SHIRT, 14);
+  drawLeg(ctx, hip, legs[0], SKIN);
+
+  // Head and dhaka topi.
+  const [hx, hy] = head;
+  ctx.fillStyle = SKIN;
+  ctx.beginPath();
+  ctx.arc(hx, hy, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = TOPI;
+  ctx.beginPath();
+  ctx.moveTo(hx - 8, hy - 3);
+  ctx.lineTo(hx + 8, hy - 5);
+  ctx.lineTo(hx + 6, hy - 14);
+  ctx.lineTo(hx - 7, hy - 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#f1c40f';
+  ctx.fillRect(hx - 3, hy - 10, 2, 2);
+  ctx.fillRect(hx + 2, hy - 11, 2, 2);
+  ctx.fillStyle = '#1b1b1b';
+  ctx.beginPath();
+  ctx.arc(hx + 4, hy - 1, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  stroke(ctx, [shoulder, ...arms[0]], SKIN, 6);
+}
