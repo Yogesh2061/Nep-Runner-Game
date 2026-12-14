@@ -1,4 +1,5 @@
 // Game state machine: MENU -> PLAYING <-> PAUSED, PLAYING -> DYING -> OVER -> PLAYING.
+// From the menu: CHARACTERS (pick / unlock a runner) and RECORDS (top runs).
 import { mulberry32 } from './util.js';
 import { CONFIG } from './config.js';
 import { Player } from './player.js';
@@ -13,8 +14,24 @@ import { PowerState, POWERUPS } from './powerups.js';
 import { W } from './util.js';
 import { loadSave, writeSave } from './storage.js';
 import { DEBUG, drawDebug } from './debug.js';
+import { CHARACTERS, getCharacter } from './characters.js';
 
-export const STATE = { MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused', DYING: 'dying', OVER: 'over' };
+export const STATE = {
+  MENU: 'menu',
+  CHARACTERS: 'characters',
+  RECORDS: 'records',
+  PLAYING: 'playing',
+  PAUSED: 'paused',
+  DYING: 'dying',
+  OVER: 'over',
+};
+const MENU_STATES = [STATE.MENU, STATE.CHARACTERS, STATE.RECORDS];
+const MAX_RECORDS = 10;
+const TUTORIAL = {
+  LOW: 'Tap / Space to jump!',
+  HIGH: 'Swipe down / ↓ to slide!',
+  GAP: 'Jump over the gap!',
+};
 
 export class Game {
   constructor(ui) {
@@ -35,6 +52,8 @@ export class Game {
     this.runCoins = 0;
     this.runSouvenirs = [];
     this.sound.setMuted(this.save.muted);
+    this.coinValue = 1;
+    this.applyCharacter();
     this.k = 1;
     this.time = 0;
     this.scroll = 0;
@@ -45,7 +64,91 @@ export class Game {
     this.ui.setBest(this.best);
     this.ui.setMuted(this.save.muted);
     this.refreshPlaces();
+    this.ui.setRecords(this.save.scores);
     this.setState(STATE.MENU);
+  }
+
+  get inMenus() {
+    return MENU_STATES.includes(this.state);
+  }
+
+  get character() {
+    return getCharacter(this.save.selected);
+  }
+
+  // Applies the selected character's look and perk.
+  applyCharacter() {
+    const c = this.character;
+    this.player.style = c.style;
+    this.player.canDoubleJump = c.id === 'dancer';
+    this.power.durationScale = c.id === 'sadhu' ? 1.5 : 1;
+    this.effects.fogScale = c.id === 'sherpa' ? 0.35 : 1;
+    this.coinValue = c.id === 'yeti' ? 2 : 1;
+    this.refreshCharacters();
+  }
+
+  refreshCharacters() {
+    this.ui.setCharacters(
+      CHARACTERS.map((c) => ({
+        ...c,
+        unlocked: this.save.characters.includes(c.id),
+        selected: c.id === this.save.selected,
+        affordable: this.save.coins >= c.price,
+      })),
+      this.save.coins,
+      this.character,
+    );
+  }
+
+  // Select an unlocked character, or buy a locked one with banked coins.
+  chooseCharacter(id) {
+    const c = getCharacter(id);
+    if (c.id !== id) return false;
+    if (!this.save.characters.includes(id)) {
+      if (this.save.coins < c.price) return false;
+      this.save.coins -= c.price;
+      this.save.characters.push(id);
+      this.sound.play('unlock');
+    } else {
+      this.sound.play('click');
+    }
+    this.save.selected = id;
+    writeSave(this.save);
+    this.applyCharacter();
+    this.refreshPlaces();
+    return true;
+  }
+
+  openScreen(name) {
+    this.sound.unlock();
+    if (!this.inMenus) return;
+    if (name === 'characters') this.refreshCharacters();
+    this.setState(name === 'characters' ? STATE.CHARACTERS : name === 'records' ? STATE.RECORDS : STATE.MENU);
+  }
+
+  // Back to the title screen with a fresh scene behind it.
+  toMenu() {
+    this.player.reset();
+    this.meters = 0;
+    this.regions.reset(0);
+    this.obstacles.reset(CONFIG.baseSpeed);
+    this.effects.reset();
+    this.pickups.reset();
+    this.power.reset();
+    this.hud.clear();
+    this.shake = 0;
+    this.setState(STATE.MENU);
+  }
+
+  // Pause menu: end the run here, keeping what was collected.
+  quitRun() {
+    if (this.state !== STATE.PAUSED) return;
+    this.bankRun();
+    this.toMenu();
+  }
+
+  retry() {
+    if (this.state === STATE.OVER || this.inMenus) this.start();
   }
 
   resize(pixelW, pixelH, k) {
@@ -56,7 +159,7 @@ export class Game {
   setState(s) {
     this.state = s;
     this.stateT = 0;
-    const overlay = { menu: 'menu', paused: 'paused', over: 'gameover' }[s] || null;
+    const overlay = { menu: 'menu', characters: 'characters', records: 'records', paused: 'paused', over: 'gameover' }[s] || null;
     this.ui.show(overlay);
     this.ui.setPauseVisible(s === STATE.PLAYING);
   }
@@ -88,7 +191,9 @@ export class Game {
     this.effects.reset();
     this.pickups.reset();
     this.power.reset();
+    if (this.character.id === 'gurkha') this.power.oxygen = 1;
     this.player.mounted = false;
+    this.hinted = {};
     this.runCoins = 0;
     this.coinStreak = 0;
     this.lastCoinT = -1;
@@ -125,10 +230,14 @@ export class Game {
       case STATE.MENU:
         if (action === 'jump') this.start();
         break;
+      case STATE.CHARACTERS:
+      case STATE.RECORDS:
+        if (action === 'pause') this.setState(STATE.MENU);
+        break;
       case STATE.PLAYING:
         if (action === 'slide' && this.player.mounted) break;
         if (action === 'jump') {
-          if (this.player.jump()) this.sound.play('jump');
+          if (this.player.jump()) this.sound.play(this.player.jumps === 2 ? 'jump2' : 'jump');
         } else if (action === 'slide') {
           this.player.slide();
           this.sound.play('slide');
@@ -175,7 +284,7 @@ export class Game {
   }
 
   collectCoin() {
-    this.runCoins++;
+    this.runCoins += this.coinValue;
     this.coinStreak = this.time - this.lastCoinT < 0.45 ? this.coinStreak + 1 : 0;
     this.lastCoinT = this.time;
     this.sound.play('coin', this.coinStreak);
@@ -228,27 +337,55 @@ export class Game {
     this.setState(STATE.DYING);
   }
 
-  gameOver() {
+  // Banks coins and souvenirs, records the run and updates the best. Debug runs (?start=) don't count.
+  bankRun() {
     const score = Math.floor(this.meters);
-    let isNew = false;
-    // Bank the coins and souvenirs from this run.
-    if (!DEBUG.startMeters) {
-      this.save.coins += this.runCoins;
-      for (const id of this.runSouvenirs) if (!this.save.souvenirs.includes(id)) this.save.souvenirs.push(id);
-      writeSave(this.save);
-      this.refreshPlaces();
-    }
-    if (!DEBUG.startMeters && score > this.best) {
+    const result = { score, isNew: false, rank: 0 };
+    if (DEBUG.startMeters) return result;
+    this.save.coins += this.runCoins;
+    for (const id of this.runSouvenirs) if (!this.save.souvenirs.includes(id)) this.save.souvenirs.push(id);
+    if (score > this.best) {
       this.best = score;
       this.save.best = score;
-      writeSave(this.save);
-      isNew = true;
-      this.sound.play('newbest');
+      result.isNew = true;
     }
+    if (score >= 50 || this.runCoins > 0) {
+      const record = { m: score, coins: this.runCoins, region: this.regions.current.id, char: this.save.selected, at: Date.now() };
+      const scores = [...this.save.scores, record].sort((a, b) => b.m - a.m || b.coins - a.coins);
+      const rank = scores.indexOf(record) + 1;
+      this.save.scores = scores.slice(0, MAX_RECORDS);
+      if (rank <= MAX_RECORDS) result.rank = rank;
+    }
+    if (score >= 300) this.save.tutorialDone = true;
+    writeSave(this.save);
+    this.refreshPlaces();
+    this.refreshCharacters();
+    this.ui.setRecords(this.save.scores);
     this.ui.setBest(this.best);
+    return result;
+  }
+
+  gameOver() {
+    const { score, isNew, rank } = this.bankRun();
+    if (isNew) this.sound.play('newbest');
     const names = this.runSouvenirs.map((id) => REGIONS.find((r) => r.collectible === id)?.souvenirName || id);
-    this.ui.setResult(score, this.best, isNew, this.regions.current.name, this.runCoins, names);
+    this.ui.setResult(score, this.best, isNew, this.regions.current.name, this.runCoins, names, rank);
     this.setState(STATE.OVER);
+  }
+
+  // First runs: a hint the first time each kind of obstacle comes into view.
+  tutorialHints() {
+    if (this.save.tutorialDone || DEBUG.startMeters) return;
+    for (const o of this.obstacles.active) {
+      const kind = o.def.kind;
+      if (this.hinted[kind] || o.x > this.player.x + this.speed * 1.1) continue;
+      this.hinted[kind] = true;
+      this.hud.toast(TUTORIAL[kind], '#9fd3ff');
+    }
+    if (Object.keys(TUTORIAL).every((k) => this.hinted[k])) {
+      this.save.tutorialDone = true;
+      writeSave(this.save);
+    }
   }
 
   update(dt) {
@@ -259,7 +396,9 @@ export class Game {
     if (this.shake > 0) this.shake -= dt;
 
     switch (this.state) {
-      case STATE.MENU: {
+      case STATE.MENU:
+      case STATE.CHARACTERS:
+      case STATE.RECORDS: {
         // Attract mode: the runner jogs through Kathmandu behind the menu.
         const speed = CONFIG.baseSpeed * 0.6;
         this.scroll += speed * dt;
@@ -271,7 +410,8 @@ export class Game {
           if (id !== 'flag') this.sound.play('powerdown');
         }
         this.player.mounted = this.power.riding;
-        this.speed = this.targetSpeed() * this.power.speedMult;
+        const target = this.targetSpeed();
+        this.speed = Math.min(target * this.power.speedMult, Math.max(target, CONFIG.boostMaxSpeed));
         const dx = this.speed * dt;
         this.scroll += dx;
         this.meters += dx / CONFIG.pxPerMeter;
@@ -290,6 +430,7 @@ export class Game {
           (o, gap) => this.placePickups(o, gap),
         );
         this.pickups.update(dt, dx, this.player.hitbox(), this.power.magnet, () => this.collectCoin(), (it) => this.collectItem(it));
+        this.tutorialHints();
         const hit = this.obstacles.hit(this.player);
         if (hit) this.handleHit(hit);
         break;
@@ -349,10 +490,10 @@ export class Game {
     }
     this.bg.draw(ctx, this.regions, this.scroll, this.time);
     this.obstacles.draw(ctx, this.time);
-    if (this.state !== STATE.MENU) this.pickups.draw(ctx, this.time);
+    if (!this.inMenus) this.pickups.draw(ctx, this.time);
     if (this.state !== STATE.OVER) this.drawRunner(ctx);
     this.effects.draw(ctx);
-    if (this.state !== STATE.MENU) this.hud.draw(ctx, this);
+    if (!this.inMenus) this.hud.draw(ctx, this);
     if (DEBUG.enabled) drawDebug(ctx, this, fps);
   }
 }

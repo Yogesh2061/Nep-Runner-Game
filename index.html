@@ -22,7 +22,12 @@
         <h1>Nep<span>Runner</span></h1>
         <p class="rotate">Turn your phone sideways for the best view.</p>
         <p class="tag">Run across Nepal, from Kathmandu to Everest Base Camp.</p>
-        <p class="cta">Tap or press <kbd>Space</kbd> to start</p>
+        <div class="buttons">
+          <button class="btn primary" data-do="play">Play</button>
+          <button class="btn" data-do="characters">Runners</button>
+          <button class="btn" data-do="records">Records</button>
+        </div>
+        <p class="hint">Running as <b id="menu-char">Trail runner</b> · or press <kbd>Space</kbd> to start</p>
         <ul class="controls">
           <li><b>Jump</b> Tap · <kbd>Space</kbd> · <kbd>↑</kbd></li>
           <li><b>Slide</b> Swipe down · <kbd>↓</kbd></li>
@@ -47,15 +52,50 @@
         <p id="go-new" class="newbest hidden">New best!</p>
         <p class="coins">+<span id="go-coins">0</span> coins</p>
         <p id="go-souvenirs" class="small"></p>
-        <p class="best">Best: <span data-best>0</span> m</p>
-        <p class="cta">Tap or press <kbd>Space</kbd> to run again</p>
+        <p class="best">Best: <span data-best>0</span> m <span id="go-rank"></span></p>
+        <div class="buttons">
+          <button class="btn primary" data-do="play">Run again</button>
+          <button class="btn" data-do="menu">Menu</button>
+        </div>
+        <p class="hint">or press <kbd>Space</kbd></p>
       </div>
     </div>
 
     <div id="paused" class="overlay hidden">
       <div class="card">
         <h2>Paused</h2>
-        <p class="cta">Tap or press <kbd>Space</kbd> to resume</p>
+        <div class="buttons">
+          <button class="btn primary" data-do="resume">Resume</button>
+          <button class="btn" data-do="quit">End run</button>
+        </div>
+        <p class="hint">Coins and souvenirs are kept if you end the run.</p>
+      </div>
+    </div>
+
+    <div id="characters" class="overlay hidden">
+      <div class="card wide">
+        <div class="head">
+          <h2>Runners</h2>
+          <p class="coins">Coins: <span id="char-coins">0</span></p>
+        </div>
+        <ul id="char-list" class="chars"></ul>
+        <div class="buttons">
+          <button class="btn" data-do="menu">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="records" class="overlay hidden">
+      <div class="card wide">
+        <h2>Records</h2>
+        <table class="records">
+          <thead><tr><th>#</th><th>Distance</th><th>Reached</th><th>Runner</th><th>Coins</th><th>Date</th></tr></thead>
+          <tbody id="records-body"></tbody>
+        </table>
+        <p id="records-empty" class="small">No runs yet. Go and set one!</p>
+        <div class="buttons">
+          <button class="btn" data-do="menu">Back</button>
+        </div>
       </div>
     </div>
   </div>

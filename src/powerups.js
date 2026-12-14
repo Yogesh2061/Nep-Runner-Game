@@ -16,6 +16,7 @@ const BOOST_SPEED = 0.6; // momo rush adds 60% speed
 
 export class PowerState {
   constructor() {
+    this.durationScale = 1; // the sadhu's perk makes power-ups last longer
     this.reset();
   }
 
@@ -28,7 +29,7 @@ export class PowerState {
 
   activate(id) {
     if (id === 'oxygen') this.oxygen = Math.min(MAX_OXYGEN, this.oxygen + 1);
-    else this.timers[id] = POWERUPS[id].duration;
+    else this.timers[id] = this.duration(id);
   }
 
   // Returns the ids of timed power-ups that ran out this step.
@@ -59,6 +60,10 @@ export class PowerState {
       if (r < 0) return id;
     }
     return ids[ids.length - 1] || 'flag';
+  }
+
+  duration(id) {
+    return POWERUPS[id].duration * this.durationScale;
   }
 
   consumeOxygen() {
@@ -92,6 +97,6 @@ export class PowerState {
   active() {
     return Object.keys(this.timers)
       .filter((id) => this.timers[id] > 0)
-      .map((id) => ({ id, left: this.timers[id] / POWERUPS[id].duration }));
+      .map((id) => ({ id, left: this.timers[id] / this.duration(id) }));
   }
 }

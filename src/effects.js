@@ -19,6 +19,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 export class Effects {
   constructor() {
     this.parts = [];
+    this.fogScale = 1; // the Sherpa sees through blizzards
     this.reset();
   }
 
@@ -140,15 +141,16 @@ export class Effects {
       }
       ctx.stroke();
     }
-    if (this.fog > 0.01) {
+    const fog = this.fog * this.fogScale;
+    if (fog > 0.01) {
       // Whiteout: the path far ahead disappears, the area near the runner stays readable.
       const g = ctx.createLinearGradient(520, 0, W, 0);
       g.addColorStop(0, 'rgba(236,243,250,0)');
-      g.addColorStop(0.55, `rgba(236,243,250,${0.75 * this.fog})`);
-      g.addColorStop(1, `rgba(236,243,250,${0.92 * this.fog})`);
+      g.addColorStop(0.55, `rgba(236,243,250,${0.75 * fog})`);
+      g.addColorStop(1, `rgba(236,243,250,${0.92 * fog})`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = `rgba(236,243,250,${0.18 * this.fog})`;
+      ctx.fillStyle = `rgba(236,243,250,${0.18 * fog})`;
       ctx.fillRect(0, 0, W, H);
     }
   }

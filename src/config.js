@@ -7,7 +7,8 @@ export const CONFIG = {
   speedPerMeter: 0.06, // +6 px/s every 100 m
   maxSpeed: 900, // cap within a lap
   lapSpeedBonus: 0.15, // each lap of Nepal is 15% faster
-  hardMaxSpeed: 1150, // absolute cap, even after many laps
+  hardMaxSpeed: 1150,
+  boostMaxSpeed: 1400, // a momo rush can't push past this // absolute cap, even after many laps
 
   // Runner physics
   gravity: 2600,

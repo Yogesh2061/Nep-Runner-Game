@@ -37,6 +37,27 @@ After a rush or ride ends you get a moment of safety (the runner flickers), so y
 
 **Souvenirs:** each region hides one souvenir per lap, floating high so you have to jump for it. The souvenirs are a Lakhey mask, juju dhau, a paragliding wing, a rhino badge, a lotus, a Mustang apple, prayer flags and a summit flag. Collected souvenirs get a ★ on the menu.
 
+## Runners
+
+Spend banked coins on new runners under **Runners** on the menu. Each has a small perk:
+
+| Runner | Price | Perk |
+| --- | --- | --- |
+| Trail runner | free | None: the all-rounder in a dhaka topi |
+| Sherpa | 300 | Blizzards barely hide the path |
+| Gurkha | 600 | Starts every run with a Sherpa oxygen |
+| Sadhu | 900 | Power-ups last 50% longer |
+| Newari dancer | 1200 | Double jump (tap again in the air) |
+| Yeti | 2000 | Every coin counts double |
+
+Every runner has the same hitbox, so a bigger drawing is never a disadvantage.
+
+## Records
+
+**Records** on the menu lists your 10 best runs: distance, the region you reached, the runner and the coins collected. If you end a run from the pause menu, it still counts, and you keep its coins and souvenirs.
+
+On your first runs, a hint appears the first time you meet each kind of obstacle (jump, slide, gap).
+
 Plain JavaScript and HTML canvas: no build step, no dependencies. It runs from static files on any host.
 
 ## Controls
@@ -45,7 +66,7 @@ Plain JavaScript and HTML canvas: no build step, no dependencies. It runs from s
 | --- | --- | --- |
 | Jump | Space, ↑, W | Tap |
 | Slide (hold to keep sliding) | ↓, S | Swipe down |
-| Pause | P, Esc | Pause button |
+| Pause / back | P, Esc | Pause button |
 | Sound on/off | M | Speaker button |
 
 Slide while in the air to drop fast and slide on landing.
@@ -96,11 +117,12 @@ The empty `.nojekyll` file tells Pages to serve the files exactly as they are.
 ## Project layout
 
 ```
-index.html, style.css   page, overlays (menu, game over, pause)
+index.html, style.css   page, overlays (menu, runners, records, game over, pause)
 src/main.js             canvas sizing, game loop, DOM wiring
 src/game.js             state machine, speed, distance, scoring
 src/config.js           all gameplay tuning numbers
-src/player.js           runner physics and vector drawing
+src/player.js           runner physics and vector drawing (styled per character)
+src/characters.js       the six runners: price, perk and look
 src/obstacles.js        spawning, spacing (by arrival time), moving obstacles, collisions
 src/regions.js          the route: region data + RegionManager (banners, crossfades, laps)
 src/background.js       parallax layers and crossfade between regions
@@ -110,7 +132,7 @@ src/hud.js              distance, best, region banner
 src/input.js            keyboard + touch → jump / slide / pause / mute
 src/pickups.js          coins, power-up items and souvenirs: placement and collection
 src/powerups.js         power-up timers and effects (speed, invincibility, magnet, extra life)
-src/storage.js          high score, coins, places, souvenirs and mute setting in localStorage
+src/storage.js          best, coins, places, souvenirs, runners, records and settings in localStorage
 src/art/*.js            procedural art per region; art/items.js draws coins, power-ups and souvenirs
 ```
 
@@ -129,5 +151,5 @@ The banner, crossfade, lap loop and unlock saving work automatically.
 1. ~~Prototype: runner, jump/slide, Kathmandu, obstacles, score~~
 2. ~~All 8 regions, with region-specific obstacles and effects (wind, blizzard), plus sound effects~~
 3. ~~Coins, regional collectibles, power-ups (momo, yak ride, prayer flag, Sherpa oxygen)~~
-4. Character select with perks (spend coins to unlock), high score board
+4. ~~Menus, character select with perks (spend coins to unlock), records board, first-run hints~~
 5. Daily challenge, achievements

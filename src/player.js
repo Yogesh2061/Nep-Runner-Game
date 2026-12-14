@@ -1,20 +1,15 @@
-// The runner: a young trail runner in a dhaka topi. Physics plus a simple vector run cycle.
+// The runner: physics plus a simple vector run cycle, drawn in the chosen character's style
+// (see characters.js).
 import { GROUND_Y } from './util.js';
 import { CONFIG } from './config.js';
 import { drawYak } from './art/namche.js';
-
-const SKIN = '#c68a5b';
-const SKIN_BACK = '#a8724a';
-const SHIRT = '#2e86de';
-const SHORTS = '#2d3436';
-const SHOE = '#f39c12';
-const TOPI = '#c0392b';
-const PACK = '#e17055';
+import { CHARACTERS } from './characters.js';
 
 export class Player {
   constructor() {
     this.x = 180;
-    this.canDoubleJump = false; // unlocked in a later phase
+    this.canDoubleJump = false; // the Newari dancer's perk
+    this.style = CHARACTERS[0].style;
     this.reset();
   }
 
@@ -133,7 +128,7 @@ export class Player {
     if (this.sliding) pose = slidePose();
     else if (!this.onGround && !this.dead) pose = airPose(this.vy);
     else pose = runPose(this.phase);
-    drawFigure(ctx, pose);
+    drawFigure(ctx, pose, this.style, t);
     ctx.restore();
   }
 
@@ -147,7 +142,7 @@ export class Player {
     ctx.restore();
     ctx.save();
     ctx.translate(this.x + 4, this.y + bob - 12);
-    drawFigure(ctx, ridePose());
+    drawFigure(ctx, ridePose(), this.style, t);
     ctx.restore();
   }
 }
@@ -224,56 +219,204 @@ function stroke(ctx, pts, color, width) {
   ctx.stroke();
 }
 
-function drawLeg(ctx, hip, [knee, foot], skin) {
-  stroke(ctx, [hip, knee, foot], skin, 7);
-  const mid = [hip[0] + (knee[0] - hip[0]) * 0.55, hip[1] + (knee[1] - hip[1]) * 0.55];
-  stroke(ctx, [hip, mid], SHORTS, 10);
-  ctx.fillStyle = SHOE;
+function drawLeg(ctx, hip, [knee, foot], skin, st) {
+  if (st.pants) {
+    stroke(ctx, [hip, knee, foot], st.pants, 8);
+  } else {
+    stroke(ctx, [hip, knee, foot], skin, 7);
+    const mid = [hip[0] + (knee[0] - hip[0]) * 0.55, hip[1] + (knee[1] - hip[1]) * 0.55];
+    stroke(ctx, [hip, mid], st.shorts, 10);
+  }
+  ctx.fillStyle = st.shoe;
   ctx.beginPath();
   ctx.ellipse(foot[0] + 3, foot[1], 6, 3.5, 0, 0, Math.PI * 2);
   ctx.fill();
 }
 
-function drawFigure(ctx, pose) {
+function drawHat(ctx, hx, hy, st, t) {
+  const c = st.hatColor;
+  switch (st.hat) {
+    case 'topi': // dhaka topi
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(hx - 8, hy - 3);
+      ctx.lineTo(hx + 8, hy - 5);
+      ctx.lineTo(hx + 6, hy - 14);
+      ctx.lineTo(hx - 7, hy - 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f1c40f';
+      ctx.fillRect(hx - 3, hy - 10, 2, 2);
+      ctx.fillRect(hx + 2, hy - 11, 2, 2);
+      break;
+    case 'beanie': // knitted hat with a bobble
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(hx, hy - 3, 8.5, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#d63031';
+      ctx.fillRect(hx - 8.5, hy - 4, 17, 3);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(hx - 1, hy - 13, 3, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'gurkha': // slouch hat, brim pinned up on one side
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.ellipse(hx, hy - 5, 14, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(hx, hy - 8, 8, 6, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(hx - 13, hy - 5);
+      ctx.lineTo(hx - 12, hy - 14);
+      ctx.lineTo(hx - 7, hy - 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#2d2d2d';
+      ctx.fillRect(hx - 8, hy - 7, 16, 2);
+      break;
+    case 'bun': // matted hair tied up, with a tilak on the forehead
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(hx, hy - 3, 8.5, Math.PI, 0);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(hx - 1, hy - 13, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d63031';
+      ctx.fillRect(hx + 4, hy - 4, 1.6, 4);
+      break;
+    case 'crown': // gilded dance headdress
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(hx - 8, hy - 4);
+      ctx.lineTo(hx - 7, hy - 15);
+      ctx.lineTo(hx - 3, hy - 9);
+      ctx.lineTo(hx, hy - 18);
+      ctx.lineTo(hx + 3, hy - 9);
+      ctx.lineTo(hx + 7, hy - 15);
+      ctx.lineTo(hx + 8, hy - 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#d63031';
+      ctx.beginPath();
+      ctx.arc(hx, hy - 8, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      // Long ribbon fluttering behind.
+      ctx.strokeStyle = '#d63031';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(hx - 7, hy - 6);
+      ctx.quadraticCurveTo(hx - 16, hy - 4 + Math.sin(t * 12) * 3, hx - 22, hy + 2);
+      ctx.stroke();
+      break;
+  }
+}
+
+function drawFigure(ctx, pose, st, t = 0) {
   const { hip, shoulder, head, legs, arms } = pose;
+  ctx.save();
+  if (st.scale && st.scale !== 1) ctx.scale(st.scale, st.scale);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  stroke(ctx, [shoulder, ...arms[1]], SKIN_BACK, 6);
-  drawLeg(ctx, hip, legs[1], SKIN_BACK);
+  stroke(ctx, [shoulder, ...arms[1]], st.extra === 'yeti' ? st.skinBack : st.skinBack, st.extra === 'yeti' ? 8 : 6);
+  drawLeg(ctx, hip, legs[1], st.skinBack, st.pants ? { ...st, pants: shadeOf(st.pants) } : st);
 
-  // Small running pack on the back.
-  const bx = (hip[0] + shoulder[0]) / 2 - 9;
-  const by = (hip[1] + shoulder[1]) / 2 - 4;
-  ctx.fillStyle = PACK;
-  ctx.beginPath();
-  ctx.ellipse(bx, by, 7, 11, 0.15, 0, Math.PI * 2);
-  ctx.fill();
+  if (st.pack) {
+    const bx = (hip[0] + shoulder[0]) / 2 - 9;
+    const by = (hip[1] + shoulder[1]) / 2 - 4;
+    ctx.fillStyle = st.pack;
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 7, 11, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
-  stroke(ctx, [hip, shoulder], SHIRT, 14);
-  drawLeg(ctx, hip, legs[0], SKIN);
+  if (st.extra === 'skirt') {
+    // Flared dance skirt with a gold hem, swaying with the stride.
+    const sway = Math.sin(t * 10) * 2;
+    ctx.fillStyle = st.shirt;
+    ctx.beginPath();
+    ctx.moveTo(hip[0] - 6, hip[1] - 6);
+    ctx.lineTo(hip[0] + 6, hip[1] - 6);
+    ctx.lineTo(hip[0] + 14 + sway, hip[1] + 14);
+    ctx.lineTo(hip[0] - 14 + sway, hip[1] + 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#e0aa3e';
+    ctx.fillRect(hip[0] - 14 + sway, hip[1] + 11, 28, 3);
+  }
 
-  // Head and dhaka topi.
+  stroke(ctx, [hip, shoulder], st.shirt, st.torsoW || 14);
+  if (st.extra === 'khukuri') {
+    // Khukuri in its sheath at the belt.
+    ctx.strokeStyle = '#3e2723';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(hip[0] - 8, hip[1] - 6);
+    ctx.quadraticCurveTo(hip[0] - 14, hip[1] + 2, hip[0] - 10, hip[1] + 8);
+    ctx.stroke();
+  }
+  drawLeg(ctx, hip, legs[0], st.skin, st);
+
   const [hx, hy] = head;
-  ctx.fillStyle = SKIN;
+  ctx.fillStyle = st.skin;
   ctx.beginPath();
-  ctx.arc(hx, hy, 8, 0, Math.PI * 2);
+  ctx.arc(hx, hy, st.extra === 'yeti' ? 10 : 8, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = TOPI;
-  ctx.beginPath();
-  ctx.moveTo(hx - 8, hy - 3);
-  ctx.lineTo(hx + 8, hy - 5);
-  ctx.lineTo(hx + 6, hy - 14);
-  ctx.lineTo(hx - 7, hy - 12);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#f1c40f';
-  ctx.fillRect(hx - 3, hy - 10, 2, 2);
-  ctx.fillRect(hx + 2, hy - 11, 2, 2);
+  if (st.extra === 'yeti') {
+    // Shaggy fur tufts and a blue-grey face.
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = Math.PI + (i / 4) * Math.PI;
+      ctx.moveTo(hx + Math.cos(a) * 9, hy + Math.sin(a) * 9);
+      ctx.lineTo(hx + Math.cos(a) * 14, hy + Math.sin(a) * 13);
+      ctx.lineTo(hx + Math.cos(a + 0.3) * 9, hy + Math.sin(a + 0.3) * 9);
+    }
+    ctx.fill();
+    ctx.fillStyle = '#7f9fb5';
+    ctx.beginPath();
+    ctx.ellipse(hx + 4, hy + 1, 5.5, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (st.extra === 'beard') {
+    ctx.fillStyle = '#e8e4dc';
+    ctx.beginPath();
+    ctx.moveTo(hx - 2, hy + 3);
+    ctx.lineTo(hx + 8, hy + 2);
+    ctx.lineTo(hx + 2, hy + 16);
+    ctx.closePath();
+    ctx.fill();
+  }
+  drawHat(ctx, hx, hy, st, t);
   ctx.fillStyle = '#1b1b1b';
   ctx.beginPath();
   ctx.arc(hx + 4, hy - 1, 1.3, 0, Math.PI * 2);
   ctx.fill();
 
-  stroke(ctx, [shoulder, ...arms[0]], SKIN, 6);
+  stroke(ctx, [shoulder, ...arms[0]], st.skin, st.extra === 'yeti' ? 8 : 6);
+  ctx.restore();
+}
+
+// Slightly darker version of a #rrggbb colour, for the far leg.
+function shadeOf(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.round(v * 0.8);
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+// Draws a character standing in place, for the character select screen.
+export function drawCharacterPreview(ctx, style, x, groundY, phase, scale = 1) {
+  ctx.save();
+  ctx.translate(x, groundY);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 20, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  drawFigure(ctx, runPose(phase), style, phase / 6);
+  ctx.restore();
 }

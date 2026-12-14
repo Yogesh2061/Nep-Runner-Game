@@ -173,6 +173,17 @@ export class Sound {
       case 'jump':
         this.madal('t', t, 0.6, sfx);
         break;
+      case 'jump2': // double jump: a quick higher flam
+        this.madal('t', t, 0.5, sfx);
+        this.madal('k', t + 0.06, 0.45, sfx);
+        break;
+      case 'unlock':
+        this.bell(t, 1320);
+        this.bell(t + 0.12, 1760);
+        break;
+      case 'click':
+        this.madal('k', t, 0.35, sfx);
+        break;
       case 'slide':
         this.noise(t, 0.28, 0.22, sfx, 'bandpass', 2200, 0.8, 500);
         break;

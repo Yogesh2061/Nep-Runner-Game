@@ -24,6 +24,8 @@ export class Input {
 
   key(e, down) {
     const k = e.code;
+    // Let a focused button (keyboard navigation in menus) handle Space / Enter itself.
+    if ((k === 'Space' || k === 'Enter') && e.target.closest && e.target.closest('button')) return;
     if (JUMP_KEYS.includes(k)) {
       e.preventDefault();
       if (down && !e.repeat) this.onAction('jump');
