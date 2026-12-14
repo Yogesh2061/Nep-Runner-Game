@@ -74,7 +74,7 @@ export function near(ctx, off, pal) {
 
 // ---------- Scenery pieces ----------
 
-function drawStupa(ctx, cx, by, s, t) {
+export function drawStupa(ctx, cx, by, s, t) {
   const domeR = 46 * s;
   const domeTop = by - 8 * s - domeR;
   const harmikaTop = domeTop - 22 * s;

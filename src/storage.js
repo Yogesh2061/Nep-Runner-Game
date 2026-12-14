@@ -2,7 +2,7 @@
 const KEY = 'neprunner.v1';
 
 function defaults() {
-  return { best: 0, regions: ['kathmandu'] };
+  return { best: 0, regions: ['kathmandu'], muted: false };
 }
 
 export function loadSave() {

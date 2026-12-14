@@ -2,15 +2,24 @@
 import { W, GROUND_Y, rectsOverlap } from './util.js';
 import { CONFIG } from './config.js';
 
+const SPAWN_X = W + 40;
+
 class Obstacle {
   set(def, x, timeOffset) {
     this.def = def;
     this.x = x;
     this.w = def.w;
     this.h = def.h;
-    this.y = def.kind === 'HIGH' ? def.top : def.kind === 'GAP' ? GROUND_Y : GROUND_Y - def.h;
+    this.baseY = def.kind === 'HIGH' ? def.top : def.kind === 'GAP' ? GROUND_Y : GROUND_Y - def.h;
+    this.y = this.baseY + (def.yAt ? def.yAt(x) : 0);
     this.timeOffset = timeOffset;
+    this.announced = false;
     return this;
+  }
+
+  move(dx, dt) {
+    this.x -= dx + (this.def.vx || 0) * dt;
+    if (this.def.yAt) this.y = this.baseY + this.def.yAt(this.x);
   }
 
   hitbox() {
@@ -32,17 +41,20 @@ class Obstacle {
 }
 
 export class ObstacleField {
-  constructor(rng) {
+  constructor(rng, playerX) {
     this.rng = rng;
+    this.playerX = playerX;
     this.active = [];
     this.pool = [];
-    this.cooldown = 0;
+    this.nextDef = null;
+    this.nextArrival = 0;
   }
 
   reset(speed) {
     this.pool.push(...this.active);
     this.active.length = 0;
-    this.cooldown = speed * CONFIG.firstObstacleDelay;
+    this.nextDef = null;
+    this.nextArrival = SPAWN_X - this.playerX + speed * CONFIG.firstObstacleDelay;
   }
 
   pick(defs, runMeters) {
@@ -56,25 +68,45 @@ export class ObstacleField {
     return available[available.length - 1];
   }
 
-  update(dt, speed, region, runMeters) {
+  // How far the world must scroll before an obstacle spawned now reaches the runner.
+  // Obstacles that move on their own (cyclists, monks) arrive sooner or later than static ones.
+  arrival(def, speed) {
+    return ((SPAWN_X - this.playerX) * speed) / (speed + (def.vx || 0));
+  }
+
+  update(dt, speed, region, runMeters, onAppear) {
     const dx = speed * dt;
-    for (const o of this.active) o.x -= dx;
+    for (const o of this.active) {
+      o.move(dx, dt);
+      if (!o.announced && o.x < W - 20) {
+        o.announced = true;
+        if (onAppear) onAppear(o);
+      }
+    }
     for (let i = this.active.length - 1; i >= 0; i--) {
       const o = this.active[i];
-      if (o.x + o.w < -80) {
+      if (o.x + o.w < -120) {
         this.pool.push(o);
         this.active.splice(i, 1);
       }
     }
 
-    this.cooldown -= dx;
-    if (this.cooldown <= 0) {
-      const def = this.pick(region.obstacles, runMeters);
-      const o = (this.pool.pop() || new Obstacle()).set(def, W + 40, this.rng() * 10);
+    // Spacing is planned by arrival at the runner, measured in travel time, so it stays fair
+    // at any speed and for obstacles that move on their own.
+    this.nextArrival -= dx;
+    if (!this.nextDef || !region.obstacles.includes(this.nextDef)) {
+      this.nextDef = this.pick(region.obstacles, runMeters);
+    }
+    const def = this.nextDef;
+    const arrive = this.arrival(def, speed);
+    if (this.nextArrival <= arrive) {
+      const o = (this.pool.pop() || new Obstacle()).set(def, SPAWN_X, this.rng() * 10);
       this.active.push(o);
-      // Gap to the next obstacle is measured in travel time, so it stays fair at any speed.
       const extra = Math.max(CONFIG.minExtraGapTime, CONFIG.extraGapTime - runMeters / 4000);
-      this.cooldown = def.w + speed * (CONFIG.minGapTime + this.rng() * extra);
+      const gap = speed * (CONFIG.minGapTime + this.rng() * extra) * (region.gapScale || 1);
+      const passing = (def.w * speed) / (speed + (def.vx || 0));
+      this.nextArrival = arrive + passing + gap;
+      this.nextDef = null;
     }
   }
 

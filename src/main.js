@@ -24,11 +24,37 @@ const ui = {
   setPauseVisible(visible) {
     $('pauseBtn').classList.toggle('hidden', !visible);
   },
+  setMuted(muted) {
+    const btn = $('muteBtn');
+    const waves = muted
+      ? '<path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+      : '<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="55%" height="55%" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>${waves}</svg>`;
+    btn.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+  },
+  setPlaces(places) {
+    const list = $('places');
+    list.replaceChildren(
+      ...places.map((p) => {
+        const li = document.createElement('li');
+        li.textContent = p.name;
+        if (p.reached) li.className = 'reached';
+        return li;
+      }),
+    );
+    $('places-count').textContent = `${places.filter((p) => p.reached).length} / ${places.length}`;
+  },
 };
 
 const game = new Game(ui);
 game.input = new Input(stage, (action) => game.onAction(action));
 $('pauseBtn').addEventListener('click', () => game.pause());
+$('muteBtn').addEventListener('click', () => game.onAction('mute'));
+
+// Browsers only allow audio after a user gesture; iOS is strictest about which events count.
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) {
+  window.addEventListener(ev, () => game.sound.unlock(), { passive: true });
+}
 
 // Fit the 16:9 stage inside the window (letterboxed), rendering at device pixel ratio for sharpness.
 function resize() {

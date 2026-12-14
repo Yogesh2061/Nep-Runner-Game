@@ -1,6 +1,19 @@
 # NepRunner
 
-An endless side-scrolling runner across Nepal. Run through Kathmandu's tangled streets into the brick squares of Bhaktapur, then loop back faster. More regions are on the way: Pokhara, Chitwan, Lumbini, Mustang, Namche Bazaar and Everest Base Camp.
+An endless side-scrolling runner across Nepal. Every 1,000 m the scenery changes to a new place:
+
+| # | Region | Obstacles | Weather |
+| --- | --- | --- | --- |
+| 1 | Kathmandu | tempos, street dogs, fallen wires, potholes | |
+| 2 | Bhaktapur | clay pots, pigeons, dogs, potholes | |
+| 3 | Pokhara | boats, cyclists, swooping paragliders | |
+| 4 | Chitwan | rhinos, elephant calves, crocodiles, vines with langurs | falling leaves |
+| 5 | Lumbini | slow-walking monks, butter lamps, lotus ponds, prayer flags (a gentle stretch) | petals |
+| 6 | Mustang | boulders, rockfalls, ravines, rock overhangs | wind gusts (floatier jumps) |
+| 7 | Namche Bazaar | yaks, porters, suspension-bridge gaps, prayer flags | snow |
+| 8 | Everest Base Camp | ice blocks, yaks, crevasses, seracs | blizzard whiteouts |
+
+After Everest Base Camp the route loops back to Kathmandu, 15% faster each lap.
 
 Plain JavaScript and HTML canvas: no build step, no dependencies. It runs from static files on any host.
 
@@ -11,8 +24,17 @@ Plain JavaScript and HTML canvas: no build step, no dependencies. It runs from s
 | Jump | Space, ↑, W | Tap |
 | Slide (hold to keep sliding) | ↓, S | Swipe down |
 | Pause | P, Esc | Pause button |
+| Sound on/off | M | Speaker button |
 
 Slide while in the air to drop fast and slide on landing.
+
+## Sound
+
+All sound effects are synthesised in the browser with the Web Audio API, so there are no audio files. There is no background music. You hear:
+- a shankha (conch) at the start
+- madal drum strokes for jumps and crashes
+- a singing bowl as you enter each region, and temple bells for a new best
+- ambient sounds as obstacles appear: tempo horns, barking dogs, buzzing wires, bicycle bells, rhino snorts, an elephant trumpet, a monk's "om", rockfalls, yak bells and cracking ice
 
 ## Run locally
 
@@ -55,26 +77,31 @@ src/main.js             canvas sizing, game loop, DOM wiring
 src/game.js             state machine, speed, distance, scoring
 src/config.js           all gameplay tuning numbers
 src/player.js           runner physics and vector drawing
-src/obstacles.js        spawning, spacing, collisions
+src/obstacles.js        spawning, spacing (by arrival time), moving obstacles, collisions
 src/regions.js          the route: region data + RegionManager (banners, crossfades, laps)
 src/background.js       parallax layers and crossfade between regions
+src/effects.js          weather: leaves, petals, wind gusts, snow, blizzard whiteouts
+src/audio.js            synthesised sound effects
 src/hud.js              distance, best, region banner
-src/input.js            keyboard + touch → jump / slide / pause
-src/storage.js          high score and unlocked regions in localStorage
+src/input.js            keyboard + touch → jump / slide / pause / mute
+src/storage.js          high score, places reached and mute setting in localStorage
 src/art/*.js            procedural art per region
 ```
 
 ## Adding a region
 
 1. Create `src/art/<region>.js` exporting a `palette`, the `far`, `mid` and `near` layer functions, and draw functions for its obstacles. `src/art/kathmandu.js` is the full example.
-2. Add an entry to `REGIONS` in `src/regions.js` with its name, Nepali name, length, obstacles (kind `LOW`, `HIGH` or `GAP`) and a fun fact.
+2. Add an entry to `REGIONS` in `src/regions.js` with its name, Nepali name, length, obstacles (kind `LOW`, `HIGH` or `GAP`) and a fun fact. Optional fields:
+   - `effect` for weather
+   - `gapScale` for a gentler stretch
+   - per obstacle: `vx` for things that move on their own, `yAt` for swooping or falling, and `sound`
 
 The banner, crossfade, lap loop and unlock saving work automatically.
 
 ## Roadmap
 
 1. ~~Prototype: runner, jump/slide, Kathmandu, obstacles, score~~
-2. All 8 regions, with region-specific obstacles and effects (wind, blizzard)
+2. ~~All 8 regions, with region-specific obstacles and effects (wind, blizzard), plus sound effects~~
 3. Coins, regional collectibles, power-ups (momo, yak ride, prayer flag, Sherpa oxygen)
-4. Madal drum soundtrack, character select with perks, high score board
+4. Character select with perks, high score board
 5. Daily challenge, achievements

@@ -74,7 +74,8 @@ export class Player {
     this.slideT = 0;
   }
 
-  update(dt, speed) {
+  // gravityScale < 1 makes jumps float (Mustang wind gusts).
+  update(dt, speed, gravityScale = 1) {
     if (this.dead) {
       this.vy += CONFIG.gravity * dt;
       this.y += this.vy * dt;
@@ -82,7 +83,7 @@ export class Player {
       return;
     }
     if (!this.onGround) {
-      this.vy += CONFIG.gravity * dt;
+      this.vy += CONFIG.gravity * gravityScale * dt;
       this.y += this.vy * dt;
       if (this.y >= GROUND_Y) {
         this.y = GROUND_Y;

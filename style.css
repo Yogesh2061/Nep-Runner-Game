@@ -157,7 +157,8 @@ kbd {
   font-weight: 800;
 }
 
-#pauseBtn {
+#pauseBtn,
+#muteBtn {
   position: absolute;
   top: calc(14px * var(--s));
   right: calc(14px * var(--s));
@@ -169,6 +170,43 @@ kbd {
   color: #fff;
   font-size: max(11px, calc(15px * var(--s)));
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+#muteBtn {
+  right: calc(14px * var(--s) + max(32px, calc(44px * var(--s))) + 8px);
+  z-index: 2;
+}
+
+#pauseBtn {
+  z-index: 2;
+}
+
+.places {
+  list-style: none;
+  padding: 0;
+  margin: 0.4em 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3em;
+  font-size: 0.7em;
+}
+
+.places li {
+  padding: 0.15em 0.6em;
+  border-radius: 1em;
+  border: 1px dashed rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.places li.reached {
+  border: 1px solid #f1c40f;
+  color: #ffe08a;
+  background: rgba(241, 196, 15, 0.12);
 }
 
 .rotate {
@@ -178,5 +216,5 @@ kbd {
 
 @media (orientation: portrait) and (max-width: 820px) {
   .rotate { display: block; }
-  .tag, .controls { display: none; }
+  .tag, .controls, .places { display: none; }
 }

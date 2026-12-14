@@ -1,5 +1,5 @@
 // Shared drawing helpers for the procedural, flat-vector scenery.
-import { W, H, GROUND_Y, noise1d } from '../util.js';
+import { W, H, GROUND_Y, hash, noise1d } from '../util.js';
 
 // Calls fn(k, screenX) for every tile of width tileW that is visible at this scroll offset.
 // k is a stable tile index, so hash(k) gives the same scenery every time the tile appears.
@@ -28,16 +28,35 @@ export function drawSun(ctx, x, y, r, color, glow) {
   ctx.fill();
 }
 
-function ridgePath(ctx, offset, baseY, amp, seed, freq, step) {
+// Height of a ridge line at screen x (same formula the ridge drawing uses).
+export function ridgeY(offset, x, baseY, amp, seed, freq) {
+  const p = (x + offset) * freq;
+  const n = noise1d(p, seed) * 0.65 + noise1d(p * 2.7, seed + 7) * 0.35;
+  return baseY - n * amp;
+}
+
+export function ridgePath(ctx, offset, baseY, amp, seed, freq, step = 6) {
   ctx.beginPath();
   ctx.moveTo(-step, H);
   for (let x = -step; x <= W + step; x += step) {
-    const p = (x + offset) * freq;
-    const n = noise1d(p, seed) * 0.65 + noise1d(p * 2.7, seed + 7) * 0.35;
-    ctx.lineTo(x, baseY - n * amp);
+    ctx.lineTo(x, ridgeY(offset, x, baseY, amp, seed, freq));
   }
   ctx.lineTo(W + step, H);
   ctx.closePath();
+}
+
+// Ridge with vertical erosion flutes (Mustang-style cliffs).
+export function drawFlutedRidge(ctx, offset, baseY, amp, color, seed, freq, fluteW = 14) {
+  ctx.save();
+  ridgePath(ctx, offset, baseY, amp, seed, freq, 6);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.clip();
+  tiles(offset, fluteW, (k, sx) => {
+    ctx.fillStyle = hash(k * 1.9) > 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.07)';
+    ctx.fillRect(sx, baseY - amp, fluteW * (0.4 + hash(k) * 0.5), H);
+  });
+  ctx.restore();
 }
 
 // A rolling line of hills, filled down to the bottom of the screen.
@@ -128,4 +147,120 @@ export function drawWheel(ctx, x, y, r, t) {
   ctx.moveTo(x + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.45);
   ctx.lineTo(x - Math.cos(a) * r * 0.45, y - Math.sin(a) * r * 0.45);
   ctx.stroke();
+}
+
+// Strings of prayer flags hanging down into a box from above: a HIGH obstacle (slide under).
+export function drawLowFlags(ctx, x, y, w, h, t) {
+  for (let i = 0; i < 3; i++) {
+    const low = y + h - 16 - (2 - i) * 24;
+    const x1 = x - 90 - i * 20;
+    const x2 = x + w + 90 + i * 20;
+    const y1 = y - 40 + i * 10;
+    drawPrayerFlags(ctx, x1, y1, x2, y1, low - y1, 13, t + i, 1.5);
+  }
+}
+
+// Painted chorten (stupa-shaped shrine) as seen in Mustang and the Khumbu.
+export function drawChorten(ctx, cx, by, s, stripes = true) {
+  ctx.fillStyle = '#f2ede3';
+  ctx.fillRect(cx - 22 * s, by - 18 * s, 44 * s, 18 * s);
+  if (stripes) {
+    const cols = ['#b5402f', '#6b6f78', '#f2ede3'];
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = cols[i % 3];
+      ctx.fillRect(cx - 22 * s + i * 7.3 * s, by - 18 * s, 7.3 * s, 18 * s);
+    }
+  }
+  ctx.fillStyle = '#e8e1d3';
+  ctx.fillRect(cx - 16 * s, by - 26 * s, 32 * s, 8 * s);
+  ctx.beginPath();
+  ctx.ellipse(cx, by - 26 * s, 12 * s, 11 * s, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = '#b5402f';
+  ctx.fillRect(cx - 5 * s, by - 44 * s, 10 * s, 7 * s);
+  ctx.fillStyle = '#d9a63a';
+  ctx.beginPath();
+  ctx.moveTo(cx - 4 * s, by - 44 * s);
+  ctx.lineTo(cx, by - 58 * s);
+  ctx.lineTo(cx + 4 * s, by - 44 * s);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Side view of a wooden boat (Pokhara's painted doonga). Box is the hull's bounding box.
+export function drawBoatHull(ctx, x, y, w, h, color, stripe = '#f1c40f') {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x + w * 0.12, y + h, x + w * 0.35, y + h);
+  ctx.lineTo(x + w * 0.65, y + h);
+  ctx.quadraticCurveTo(x + w * 0.88, y + h, x + w, y);
+  ctx.lineTo(x + w * 0.88, y + h * 0.25);
+  ctx.lineTo(x + w * 0.12, y + h * 0.25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = stripe;
+  ctx.fillRect(x + w * 0.14, y + h * 0.38, w * 0.72, Math.max(1, h * 0.13));
+}
+
+// A dark chasm cut through the running surface (GAP obstacles: crevasses, ravines, bridge gaps).
+export function drawChasm(ctx, x, w, top, deep, wall) {
+  const g = ctx.createLinearGradient(0, GROUND_Y, 0, H);
+  g.addColorStop(0, top);
+  g.addColorStop(1, deep);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x, GROUND_Y);
+  ctx.lineTo(x + w, GROUND_Y);
+  ctx.lineTo(x + w - 10, H);
+  ctx.lineTo(x + 10, H);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = wall;
+  ctx.beginPath();
+  ctx.moveTo(x, GROUND_Y);
+  ctx.lineTo(x + 8, GROUND_Y);
+  ctx.lineTo(x + 16, H);
+  ctx.lineTo(x + 10, H);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Simple human figure for NPC obstacles (monks, porters, cyclists). Faces left unless dir = 1.
+export function drawWalker(ctx, x, by, t, opts) {
+  const { body, skin = '#c68a5b', legs = body, head = skin, dir = -1, stride = 1, hat = null } = opts;
+  const p = t * 7 * stride;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const hipY = by - 30;
+  const sh = [x + dir * 3, by - 52];
+  for (const o of [Math.PI, 0]) {
+    const a = Math.sin(p + o) * 0.5 * stride;
+    ctx.strokeStyle = legs;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(x, hipY);
+    ctx.lineTo(x + Math.sin(a) * 30 * dir * -1, by - 1);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = body;
+  ctx.lineWidth = 13;
+  ctx.beginPath();
+  ctx.moveTo(x, hipY);
+  ctx.lineTo(sh[0], sh[1]);
+  ctx.stroke();
+  ctx.fillStyle = head;
+  ctx.beginPath();
+  ctx.arc(sh[0] + dir * 3, sh[1] - 10, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  if (hat) {
+    ctx.fillStyle = hat;
+    ctx.beginPath();
+    ctx.arc(sh[0] + dir * 3, sh[1] - 12, 8, Math.PI, 0);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#1b1b1b';
+  ctx.beginPath();
+  ctx.arc(sh[0] + dir * 7, sh[1] - 11, 1.2, 0, Math.PI * 2);
+  ctx.fill();
 }

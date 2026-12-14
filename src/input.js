@@ -1,9 +1,10 @@
 // Turns keyboard and touch/mouse input into game actions: 'jump', 'slide', 'pause'.
-//   Keyboard: Space / ↑ / W / Enter = jump, ↓ / S = slide (hold to keep sliding), P / Esc = pause
+//   Keyboard: Space / ↑ / W / Enter = jump, ↓ / S = slide (hold to keep sliding), P / Esc = pause, M = mute
 //   Touch / mouse: tap = jump, swipe down = slide
 const JUMP_KEYS = ['Space', 'ArrowUp', 'KeyW', 'Enter'];
 const SLIDE_KEYS = ['ArrowDown', 'KeyS'];
 const PAUSE_KEYS = ['KeyP', 'Escape'];
+const MUTE_KEYS = ['KeyM'];
 const SWIPE_PX = 30;
 
 export class Input {
@@ -32,6 +33,8 @@ export class Input {
       if (down && !e.repeat) this.onAction('slide');
     } else if (PAUSE_KEYS.includes(k)) {
       if (down && !e.repeat) this.onAction('pause');
+    } else if (MUTE_KEYS.includes(k)) {
+      if (down && !e.repeat) this.onAction('mute');
     }
   }
 
