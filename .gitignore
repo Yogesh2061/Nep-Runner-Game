@@ -1,5 +1,28 @@
-node_modules/
+# Personal notes and documents: kept on this computer, never published
+private/
+*.pdf
+
+# Editor, OS and tool files
+.vscode/
+.idea/
+.claude/
 .DS_Store
 Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# Logs, dependencies, build and test output
 *.log
-.vscode/
+node_modules/
+dist/
+coverage/
+screenshots/
+test-output/
+
+# Secrets and local settings, in case any are ever added
+.env
+.env.*
+*.local
+*.pem
+*.key
