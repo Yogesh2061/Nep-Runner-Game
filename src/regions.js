@@ -12,6 +12,7 @@
 //   sound: ambient sound played as it comes on screen (see audio.js)
 // Region fields:
 //   effect: weather (effects.js), gapScale: >1 spaces obstacles out
+//   collectible / souvenirName: the region's souvenir (drawn in art/items.js), found once per lap
 import { GROUND_Y, clamp } from './util.js';
 import { CONFIG } from './config.js';
 import { drawLowFlags } from './art/common.js';
@@ -46,7 +47,8 @@ export const REGIONS = [
       { id: 'wires', kind: 'HIGH', w: 84, h: 174, top: GROUND_Y - 220, hit: [10, 30, 10, 0], draw: ktm.drawWires, weight: 2, minRun: 120, sound: 'buzz' },
       pothole,
     ],
-    collectible: 'mask', // used from Phase 3
+    collectible: 'mask',
+    souvenirName: 'Lakhey mask',
     fact: 'Swayambhunath is nicknamed the Monkey Temple. Its stupa has watched over the valley for more than 1,500 years.',
   },
   {
@@ -63,6 +65,7 @@ export const REGIONS = [
       pothole,
     ],
     collectible: 'juju-dhau',
+    souvenirName: 'Juju dhau',
     fact: 'Nyatapola, the five-storey temple in Taumadhi Square, has stood since 1702 and survived the great earthquakes of 1934 and 2015.',
   },
   {
@@ -79,6 +82,7 @@ export const REGIONS = [
       dog,
     ],
     collectible: 'paraglider-wing',
+    souvenirName: 'Paragliding wing',
     fact: 'Machhapuchhre, the "Fish Tail", rises 6,993 m above Phewa Lake. It is sacred, and no one is allowed to climb to its summit.',
   },
   {
@@ -96,6 +100,7 @@ export const REGIONS = [
       { id: 'vines', kind: 'HIGH', w: 84, h: 174, top: GROUND_Y - 220, hit: [16, 40, 16, 0], draw: ctw.drawVines, weight: 2, minRun: 60, sound: 'chatter' },
     ],
     collectible: 'rhino-badge',
+    souvenirName: 'Rhino badge',
     fact: 'Chitwan became Nepal\'s first national park in 1973. It is one of the last homes of the greater one-horned rhino.',
   },
   {
@@ -114,6 +119,7 @@ export const REGIONS = [
       flags,
     ],
     collectible: 'lotus',
+    souvenirName: 'Lotus flower',
     fact: 'Lumbini is the birthplace of Siddhartha Gautama, the Buddha. Emperor Ashoka raised a stone pillar here around 249 BCE.',
   },
   {
@@ -131,6 +137,7 @@ export const REGIONS = [
       { id: 'ledge', kind: 'HIGH', w: 100, h: 184, top: GROUND_Y - 230, hit: [12, 40, 12, 0], draw: mst.drawLedge, weight: 2, minRun: 60 },
     ],
     collectible: 'apple',
+    souvenirName: 'Mustang apple',
     fact: 'Mustang\'s cliffs hide about 10,000 man-made "sky caves", some dug thousands of years ago. Its apples are famous across Nepal.',
   },
   {
@@ -148,6 +155,7 @@ export const REGIONS = [
       flags,
     ],
     collectible: 'prayer-flag',
+    souvenirName: 'Prayer flags',
     fact: 'Namche Bazaar, at about 3,440 m, is the Sherpa capital and the gateway to Everest. Its Saturday market draws traders from all over the Khumbu.',
   },
   {
@@ -165,6 +173,7 @@ export const REGIONS = [
       { id: 'serac', kind: 'HIGH', w: 96, h: 184, top: GROUND_Y - 230, hit: [8, 50, 8, 0], draw: ebc.drawSerac, weight: 2, minRun: 60, sound: 'crack' },
     ],
     collectible: 'summit-flag',
+    souvenirName: 'Summit flag',
     fact: 'Everest, Sagarmatha in Nepali, stands 8,848.86 m tall: the height Nepal and China announced together in 2020.',
   },
 ];

@@ -2,6 +2,7 @@
 //   ?debug       show hitboxes, FPS and speed
 //   ?start=950   start a run at 950 m (to test region transitions quickly); best score is not saved
 //   ?seed=42     fixed obstacle sequence
+//   ?power=yak   start a run with a power-up (momo, yak, flag, oxygen)
 import { W } from './util.js';
 
 const params = new URLSearchParams(location.search);
@@ -10,6 +11,7 @@ export const DEBUG = {
   enabled: params.has('debug'),
   startMeters: Math.max(0, Number(params.get('start')) || 0),
   seed: params.has('seed') ? Number(params.get('seed')) >>> 0 : null,
+  power: params.get('power'),
 };
 
 export class FpsCounter {

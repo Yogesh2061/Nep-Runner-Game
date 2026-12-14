@@ -2,7 +2,7 @@
 const KEY = 'neprunner.v1';
 
 function defaults() {
-  return { best: 0, regions: ['kathmandu'], muted: false };
+  return { best: 0, regions: ['kathmandu'], muted: false, coins: 0, souvenirs: [] };
 }
 
 export function loadSave() {
@@ -12,6 +12,8 @@ export function loadSave() {
     const save = { ...defaults(), ...data };
     if (!Array.isArray(save.regions)) save.regions = defaults().regions;
     if (typeof save.best !== 'number' || !isFinite(save.best)) save.best = 0;
+    if (typeof save.coins !== 'number' || !isFinite(save.coins)) save.coins = 0;
+    if (!Array.isArray(save.souvenirs)) save.souvenirs = [];
     return save;
   } catch {
     return defaults();

@@ -1,6 +1,7 @@
 // The runner: a young trail runner in a dhaka topi. Physics plus a simple vector run cycle.
 import { GROUND_Y } from './util.js';
 import { CONFIG } from './config.js';
+import { drawYak } from './art/namche.js';
 
 const SKIN = '#c68a5b';
 const SKIN_BACK = '#a8724a';
@@ -27,6 +28,7 @@ export class Player {
     this.phase = 0;
     this.dead = false;
     this.rot = 0;
+    this.mounted = false; // riding a yak (power-up)
   }
 
   get sliding() {
@@ -53,7 +55,7 @@ export class Player {
 
   // On the ground: slide. In the air: drop fast, then slide on landing.
   slide() {
-    if (this.dead) return;
+    if (this.dead || this.mounted) return;
     if (this.onGround) {
       this.slideT = CONFIG.slideTime;
     } else {
@@ -101,19 +103,24 @@ export class Player {
   }
 
   hitbox() {
+    if (this.mounted) return { x: this.x - 40, y: this.y - 104, w: 80, h: 100 };
     if (this.sliding) return { x: this.x - 20, y: this.y - 30, w: 40, h: 28 };
     return { x: this.x - 13, y: this.y - 66, w: 26, h: 62 };
   }
 
   // ---------- Drawing ----------
 
-  draw(ctx) {
+  draw(ctx, t = 0) {
     if (!this.dead) {
       const lift = Math.min(1, (GROUND_Y - this.y) / 160);
       ctx.fillStyle = `rgba(0,0,0,${0.22 * (1 - lift * 0.6)})`;
       ctx.beginPath();
-      ctx.ellipse(this.x, GROUND_Y + 2, 20 * (1 - lift * 0.4), 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(this.x, GROUND_Y + 2, (this.mounted ? 46 : 20) * (1 - lift * 0.4), 4, 0, 0, Math.PI * 2);
       ctx.fill();
+    }
+    if (this.mounted && !this.dead) {
+      this.drawRiding(ctx, t);
+      return;
     }
     ctx.save();
     ctx.translate(this.x, this.y);
@@ -127,6 +134,20 @@ export class Player {
     else if (!this.onGround && !this.dead) pose = airPose(this.vy);
     else pose = runPose(this.phase);
     drawFigure(ctx, pose);
+    ctx.restore();
+  }
+
+  // Riding a yak: the yak (drawn facing right) with the runner sitting on its back.
+  drawRiding(ctx, t) {
+    const bob = this.onGround ? Math.abs(Math.sin(this.phase * 0.8)) * -3 : 0;
+    ctx.save();
+    ctx.translate(this.x, this.y + bob);
+    ctx.scale(-1, 1);
+    drawYak(ctx, -52, -62, 96, 62, t);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(this.x + 4, this.y + bob - 12);
+    drawFigure(ctx, ridePose());
     ctx.restore();
   }
 }
@@ -169,6 +190,18 @@ function airPose(vy) {
     head: [9, -70],
     legs: [legFrom(hip, rising ? 1.0 : 0.6, 1.6), legFrom(hip, -0.3, 1.2)],
     arms: [armFrom(shoulder, -0.9), armFrom(shoulder, 1.4)],
+  };
+}
+
+function ridePose() {
+  const hip = [0, -34];
+  const shoulder = [4, -58];
+  return {
+    hip,
+    shoulder,
+    head: [8, -68],
+    legs: [[[12, -26], [9, -12]], [[9, -28], [5, -14]]],
+    arms: [[[14, -48], [24, -44]], [[12, -50], [22, -46]]],
   };
 }
 

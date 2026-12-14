@@ -15,6 +15,28 @@ An endless side-scrolling runner across Nepal. Every 1,000 m the scenery changes
 
 After Everest Base Camp the route loops back to Kathmandu, 15% faster each lap.
 
+## Coins, power-ups and souvenirs
+
+**Rupee coins** are laid out along the route:
+- arcs that follow the jump over obstacles and gaps
+- low lines under overhangs, to collect while sliding
+- rows in the open stretches between obstacles
+
+Coins you collect are banked when the run ends.
+
+**Power-ups** float at running height every few hundred metres:
+
+| Power-up | Effect |
+| --- | --- |
+| Momo | Momo rush: about 3.5 s at +60% speed, smashing through obstacles |
+| Yak | Yak ride: 8 s riding a yak, trampling everything (you can still jump) |
+| Prayer flag | 10 s coin magnet |
+| Sherpa oxygen | Extra life (hold up to 2), used up automatically when you would crash |
+
+After a rush or ride ends you get a moment of safety (the runner flickers), so you don't land straight in something.
+
+**Souvenirs:** each region hides one souvenir per lap, floating high so you have to jump for it. The souvenirs are a Lakhey mask, juju dhau, a paragliding wing, a rhino badge, a lotus, a Mustang apple, prayer flags and a summit flag. Collected souvenirs get a ★ on the menu.
+
 Plain JavaScript and HTML canvas: no build step, no dependencies. It runs from static files on any host.
 
 ## Controls
@@ -34,6 +56,7 @@ All sound effects are synthesised in the browser with the Web Audio API, so ther
 - a shankha (conch) at the start
 - madal drum strokes for jumps and crashes
 - a singing bowl as you enter each region, and temple bells for a new best
+- coin chimes that climb a pentatonic scale during a streak, and a sound for each power-up and souvenir
 - ambient sounds as obstacles appear: tempo horns, barking dogs, buzzing wires, bicycle bells, rhino snorts, an elephant trumpet, a monk's "om", rockfalls, yak bells and cracking ice
 
 ## Run locally
@@ -53,6 +76,7 @@ Then open http://localhost:8000.
 - `?debug` shows hitboxes, FPS, speed and region state
 - `?start=950` starts a run at 950 m, to test the region change at 1,000 m. Best scores are not saved in this mode.
 - `?seed=42` gives a fixed obstacle sequence
+- `?power=yak` starts with a power-up: `momo`, `yak`, `flag` or `oxygen`
 
 These combine, for example `?debug&start=950&seed=3`.
 
@@ -84,8 +108,10 @@ src/effects.js          weather: leaves, petals, wind gusts, snow, blizzard whit
 src/audio.js            synthesised sound effects
 src/hud.js              distance, best, region banner
 src/input.js            keyboard + touch → jump / slide / pause / mute
-src/storage.js          high score, places reached and mute setting in localStorage
-src/art/*.js            procedural art per region
+src/pickups.js          coins, power-up items and souvenirs: placement and collection
+src/powerups.js         power-up timers and effects (speed, invincibility, magnet, extra life)
+src/storage.js          high score, coins, places, souvenirs and mute setting in localStorage
+src/art/*.js            procedural art per region; art/items.js draws coins, power-ups and souvenirs
 ```
 
 ## Adding a region
@@ -102,6 +128,6 @@ The banner, crossfade, lap loop and unlock saving work automatically.
 
 1. ~~Prototype: runner, jump/slide, Kathmandu, obstacles, score~~
 2. ~~All 8 regions, with region-specific obstacles and effects (wind, blizzard), plus sound effects~~
-3. Coins, regional collectibles, power-ups (momo, yak ride, prayer flag, Sherpa oxygen)
-4. Character select with perks, high score board
+3. ~~Coins, regional collectibles, power-ups (momo, yak ride, prayer flag, Sherpa oxygen)~~
+4. Character select with perks (spend coins to unlock), high score board
 5. Daily challenge, achievements

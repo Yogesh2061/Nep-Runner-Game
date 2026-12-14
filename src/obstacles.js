@@ -14,10 +14,26 @@ class Obstacle {
     this.y = this.baseY + (def.yAt ? def.yAt(x) : 0);
     this.timeOffset = timeOffset;
     this.announced = false;
+    this.ghost = false; // passed through harmlessly (oxygen / grace period)
+    this.knocked = false; // sent flying by a momo rush or yak ride
+    this.rot = 0;
     return this;
   }
 
+  knock() {
+    this.knocked = true;
+    this.kvx = 380;
+    this.kvy = -700;
+  }
+
   move(dx, dt) {
+    if (this.knocked) {
+      this.x += this.kvx * dt - dx;
+      this.y += this.kvy * dt;
+      this.kvy += 2200 * dt;
+      this.rot += 9 * dt;
+      return;
+    }
     this.x -= dx + (this.def.vx || 0) * dt;
     if (this.def.yAt) this.y = this.baseY + this.def.yAt(this.x);
   }
@@ -28,6 +44,7 @@ class Obstacle {
   }
 
   collides(player) {
+    if (this.ghost || this.knocked) return false;
     if (this.def.kind === 'GAP') {
       // Only a runner on the ground falls in, and only once their feet are well over the hole.
       return player.onGround && player.x > this.x + this.w * 0.22 && player.x < this.x + this.w * 0.78;
@@ -36,6 +53,15 @@ class Obstacle {
   }
 
   draw(ctx, t) {
+    if (this.knocked) {
+      ctx.save();
+      ctx.translate(this.x + this.w / 2, this.y + this.h / 2);
+      ctx.rotate(this.rot);
+      ctx.translate(-(this.x + this.w / 2), -(this.y + this.h / 2));
+      this.def.draw(ctx, this.x, this.y, this.w, this.h, t + this.timeOffset);
+      ctx.restore();
+      return;
+    }
     this.def.draw(ctx, this.x, this.y, this.w, this.h, t + this.timeOffset);
   }
 }
@@ -74,7 +100,9 @@ export class ObstacleField {
     return ((SPAWN_X - this.playerX) * speed) / (speed + (def.vx || 0));
   }
 
-  update(dt, speed, region, runMeters, onAppear) {
+  // onAppear(o): obstacle came on screen. onSpawn(o, gap): obstacle spawned, with `gap` px of clear
+  // travel after it before the next one arrives (used to place coins and items).
+  update(dt, speed, region, runMeters, onAppear, onSpawn) {
     const dx = speed * dt;
     for (const o of this.active) {
       o.move(dx, dt);
@@ -85,7 +113,7 @@ export class ObstacleField {
     }
     for (let i = this.active.length - 1; i >= 0; i--) {
       const o = this.active[i];
-      if (o.x + o.w < -120) {
+      if (o.x + o.w < -120 || o.y > 900) {
         this.pool.push(o);
         this.active.splice(i, 1);
       }
@@ -107,6 +135,7 @@ export class ObstacleField {
       const passing = (def.w * speed) / (speed + (def.vx || 0));
       this.nextArrival = arrive + passing + gap;
       this.nextDef = null;
+      if (onSpawn) onSpawn(o, gap);
     }
   }
 

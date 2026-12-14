@@ -126,6 +126,12 @@ export class Sound {
     });
   }
 
+  yakBell(t) {
+    for (let i = 0; i < 2; i++) {
+      [1, 1.5, 2.25, 3.1].forEach((m) => this.tone('triangle', 610 * m, null, t + i * 0.28, 0.45, 0.05 / m, this.sfx, 0.002));
+    }
+  }
+
   conch(when) {
     const ctx = this.ctx;
     const lp = this.filter('lowpass', 1100, 5, this.sfx);
@@ -155,7 +161,8 @@ export class Sound {
 
   // ---------- Game sounds ----------
 
-  play(name) {
+  // arg: for 'coin', the position in the current coin streak (pitch climbs a pentatonic scale).
+  play(name, arg = 0) {
     if (!this.ready) return;
     const t = this.ctx.currentTime + 0.01;
     const sfx = this.sfx;
@@ -184,6 +191,43 @@ export class Sound {
         break;
       case 'newbest':
         [988, 1175, 1318].forEach((f, i) => this.bell(t + i * 0.3, f, 1.6, 0.1));
+        break;
+      case 'coin': {
+        const scale = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2];
+        const f = 1175 * scale[Math.min(arg, scale.length - 1)];
+        this.tone('sine', f, null, t, 0.22, 0.07, sfx, 0.002);
+        this.tone('sine', f * 2.76, null, t, 0.08, 0.02, sfx, 0.002);
+        break;
+      }
+      case 'momo': // happy rising arpeggio
+        [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, null, t + i * 0.06, 0.18, 0.1, sfx, 0.004));
+        break;
+      case 'yak':
+        this.yakBell(t);
+        this.tone('sawtooth', 110, 80, t, 0.5, 0.08, this.filter('lowpass', 500, 1, sfx), 0.05);
+        break;
+      case 'flag':
+        for (let i = 0; i < 8; i++) this.noise(t + i * 0.05, 0.03, 0.08, sfx, 'bandpass', 1400 + Math.random() * 700, 1.5);
+        this.bell(t + 0.1, 1318, 1, 0.07);
+        break;
+      case 'oxygen': // a long breath in, then a bell
+        this.noise(t, 0.6, 0.18, sfx, 'bandpass', 700, 0.8, 1800, 0.4);
+        this.bell(t + 0.45, 1175, 1.2, 0.07);
+        break;
+      case 'souvenir':
+        [784, 988, 1175, 1568].forEach((f, i) => this.bell(t + i * 0.09, f, 1.6, 0.07));
+        break;
+      case 'saved': // oxygen used up to survive a crash
+        this.madal('D', t, 1, sfx);
+        this.noise(t, 0.5, 0.2, sfx, 'bandpass', 500, 1, 1500, 0.02);
+        this.bowl(t + 0.05, 262, 2, 0.1);
+        break;
+      case 'smash': // trampling through an obstacle
+        this.madal('D', t, 0.9, sfx);
+        this.noise(t, 0.18, 0.3, sfx, 'lowpass', 1200, 0.8, 300);
+        break;
+      case 'powerdown':
+        this.tone('triangle', 784, 523, t, 0.3, 0.07, sfx, 0.005, 0.25);
         break;
       case 'gust':
         this.noise(t, 2.2, 0.2, sfx, 'bandpass', 380, 0.6, 900, 0.6);
@@ -264,9 +308,7 @@ export class Sound {
         this.tone('sine', 60, 40, t, 0.8, 0.18, sfx, 0.05);
         break;
       case 'yakbell':
-        for (let i = 0; i < 2; i++) {
-          [1, 1.5, 2.25, 3.1].forEach((m) => this.tone('triangle', 610 * m, null, t + i * 0.28, 0.45, 0.05 / m, sfx, 0.002));
-        }
+        this.yakBell(t);
         break;
       case 'crack':
         this.noise(t, 0.05, 0.28, sfx, 'highpass', 2500);

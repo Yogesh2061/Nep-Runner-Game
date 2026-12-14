@@ -29,7 +29,13 @@
           <li><b>Pause</b> <kbd>P</kbd> · <kbd>Esc</kbd></li>
           <li><b>Sound</b> <kbd>M</kbd></li>
         </ul>
-        <p class="best">Best: <span data-best>0</span> m · Places reached: <span id="places-count">1 / 8</span></p>
+        <ul class="controls powers">
+          <li><b>Momo</b> speed rush</li>
+          <li><b>Yak</b> trample everything</li>
+          <li><b>Prayer flag</b> coin magnet</li>
+          <li><b>Oxygen</b> extra life</li>
+        </ul>
+        <p class="best">Best <span data-best>0</span> m · Coins <span id="bank-coins">0</span> · Places <span id="places-count">1 / 8</span> · Souvenirs ★ <span id="bank-souvenirs">0 / 8</span></p>
         <ol id="places" class="places"></ol>
       </div>
     </div>
@@ -39,6 +45,8 @@
         <p class="small">You made it to <span id="go-region">Kathmandu</span></p>
         <p class="big"><span id="go-distance">0</span> m</p>
         <p id="go-new" class="newbest hidden">New best!</p>
+        <p class="coins">+<span id="go-coins">0</span> coins</p>
+        <p id="go-souvenirs" class="small"></p>
         <p class="best">Best: <span data-best>0</span> m</p>
         <p class="cta">Tap or press <kbd>Space</kbd> to run again</p>
       </div>

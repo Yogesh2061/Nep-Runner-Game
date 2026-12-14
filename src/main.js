@@ -16,10 +16,16 @@ const ui = {
   setBest(best) {
     document.querySelectorAll('[data-best]').forEach((n) => (n.textContent = best));
   },
-  setResult(score, best, isNew, regionName) {
+  setResult(score, best, isNew, regionName, coins, souvenirs) {
     $('go-distance').textContent = score;
     $('go-region').textContent = regionName;
     $('go-new').classList.toggle('hidden', !isNew);
+    $('go-coins').textContent = coins;
+    $('go-souvenirs').textContent = souvenirs.length ? `Souvenirs: ${souvenirs.join(', ')}` : '';
+  },
+  setBank(coins, souvenirs, total) {
+    $('bank-coins').textContent = coins;
+    $('bank-souvenirs').textContent = `${souvenirs} / ${total}`;
   },
   setPauseVisible(visible) {
     $('pauseBtn').classList.toggle('hidden', !visible);
@@ -37,8 +43,9 @@ const ui = {
     list.replaceChildren(
       ...places.map((p) => {
         const li = document.createElement('li');
-        li.textContent = p.name;
+        li.textContent = p.souvenir ? `${p.name} ★` : p.name;
         if (p.reached) li.className = 'reached';
+        if (p.souvenir) li.title = 'Souvenir collected';
         return li;
       }),
     );
