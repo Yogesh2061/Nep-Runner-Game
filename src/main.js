@@ -81,7 +81,10 @@ const ui = {
         previews.push({ canvas: cv, style: c.style });
         const name = document.createElement('div');
         name.className = 'name';
-        name.innerHTML = `${c.name}<small lang="ne">${c.nameNe}</small>`;
+        const nameNe = document.createElement('small');
+        nameNe.lang = 'ne';
+        nameNe.textContent = c.nameNe;
+        name.append(c.name, nameNe);
         const perk = document.createElement('div');
         perk.className = 'perk';
         perk.textContent = c.perk;

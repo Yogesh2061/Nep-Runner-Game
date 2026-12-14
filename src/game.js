@@ -263,7 +263,7 @@ export class Game {
     this.shake = 0;
     this.setState(STATE.PLAYING);
     this.sound.play('start');
-    if (DEBUG.power && POWERUPS[DEBUG.power]) this.collectPower(DEBUG.power);
+    if (DEBUG.power) this.collectPower(DEBUG.power);
   }
 
   pause() {

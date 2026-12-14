@@ -4,6 +4,7 @@
 //   ?seed=42     fixed obstacle sequence
 //   ?power=yak   start a run with a power-up (momo, yak, flag, oxygen)
 import { W } from './util.js';
+import { POWERUPS } from './powerups.js';
 
 const params = new URLSearchParams(location.search);
 
@@ -11,7 +12,8 @@ export const DEBUG = {
   enabled: params.has('debug'),
   startMeters: Math.max(0, Number(params.get('start')) || 0),
   seed: params.has('seed') ? Number(params.get('seed')) >>> 0 : null,
-  power: params.get('power'),
+  // Only real power-up ids: inherited names like "constructor" are ignored.
+  power: Object.prototype.hasOwnProperty.call(POWERUPS, params.get('power') ?? '') ? params.get('power') : null,
 };
 
 export class FpsCounter {
