@@ -4,7 +4,7 @@
 
 Jump over tempos and rhinos, slide under prayer flags and paragliders, collect rupee coins, eat momos and ride a yak, all while the scenery changes from city to jungle to the high Himalaya.
 
-▶ **Play in your browser:** _add your GitHub Pages link here_
+▶ **Play in your browser:** <https://yogesh2061.github.io/Nep-Runner-Game/>
 
 It works on desktop and phone (turn your phone sideways). There's nothing to install and no sign-up.
 
