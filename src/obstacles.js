@@ -139,6 +139,20 @@ export class ObstacleField {
     }
   }
 
+  // Clears the track ahead of the runner (after the lap-complete screen) and holds off the
+  // next obstacle for a moment, so the run restarts fairly.
+  clearAhead(x, speed) {
+    for (let i = this.active.length - 1; i >= 0; i--) {
+      const o = this.active[i];
+      if (o.x > x + 20) {
+        this.pool.push(o);
+        this.active.splice(i, 1);
+      }
+    }
+    this.nextDef = null;
+    this.nextArrival = Math.max(this.nextArrival, speed * 1.5);
+  }
+
   hit(player) {
     return this.active.find((o) => o.collides(player));
   }

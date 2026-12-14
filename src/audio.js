@@ -196,6 +196,14 @@ export class Sound {
       case 'region':
         this.bowl(t, 196, 4.5, 0.2);
         break;
+      case 'achievement':
+        this.bell(t, 1175, 1.2, 0.08);
+        this.bell(t + 0.1, 1568, 1.4, 0.08);
+        break;
+      case 'lapclear':
+        this.conch(t);
+        [784, 988, 1175, 1568].forEach((f, i) => this.bell(t + 0.5 + i * 0.18, f, 1.6, 0.09));
+        break;
       case 'lap':
         this.bowl(t, 196, 4.5, 0.2);
         this.bell(t + 0.2, 988, 1.4, 0.08);

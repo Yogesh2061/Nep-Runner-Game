@@ -15,17 +15,21 @@ import { W } from './util.js';
 import { loadSave, writeSave } from './storage.js';
 import { DEBUG, drawDebug } from './debug.js';
 import { CHARACTERS, getCharacter } from './characters.js';
+import { ACHIEVEMENTS, getAchievement } from './achievements.js';
 
 export const STATE = {
   MENU: 'menu',
   CHARACTERS: 'characters',
   RECORDS: 'records',
+  AWARDS: 'awards',
+  LAPCLEAR: 'lapclear', // the route is complete: congratulate, then carry on faster
   PLAYING: 'playing',
   PAUSED: 'paused',
   DYING: 'dying',
   OVER: 'over',
 };
-const MENU_STATES = [STATE.MENU, STATE.CHARACTERS, STATE.RECORDS];
+const MENU_STATES = [STATE.MENU, STATE.CHARACTERS, STATE.RECORDS, STATE.AWARDS];
+const REGION_AWARDS = { pokhara: 'lakeside', mustang: 'forbidden-kingdom', everest: 'base-camp' };
 const MAX_RECORDS = 10;
 const TUTORIAL = {
   LOW: 'Tap / Space to jump!',
@@ -65,7 +69,27 @@ export class Game {
     this.ui.setMuted(this.save.muted);
     this.refreshPlaces();
     this.ui.setRecords(this.save.scores);
+    this.refreshAchievements();
     this.setState(STATE.MENU);
+  }
+
+  refreshAchievements() {
+    this.ui.setAchievements(ACHIEVEMENTS.map((a) => ({ ...a, earned: this.save.achievements.includes(a.id) })));
+  }
+
+  // Earns an achievement (once) and banks its coin reward straight away. Not in ?start= debug runs.
+  award(id) {
+    if (DEBUG.startMeters || this.save.achievements.includes(id)) return;
+    const a = getAchievement(id);
+    if (!a) return;
+    this.save.achievements.push(id);
+    this.save.coins += a.reward;
+    writeSave(this.save);
+    this.ui.achievement(a);
+    this.sound.play('achievement');
+    this.refreshAchievements();
+    this.refreshPlaces();
+    this.refreshCharacters();
   }
 
   get inMenus() {
@@ -80,7 +104,7 @@ export class Game {
   applyCharacter() {
     const c = this.character;
     this.player.style = c.style;
-    this.player.canDoubleJump = c.id === 'dancer';
+    this.player.canDoubleJump = c.id === 'lakhey';
     this.power.durationScale = c.id === 'sadhu' ? 1.5 : 1;
     this.effects.fogScale = c.id === 'sherpa' ? 0.35 : 1;
     this.coinValue = c.id === 'yeti' ? 2 : 1;
@@ -109,6 +133,8 @@ export class Game {
       this.save.coins -= c.price;
       this.save.characters.push(id);
       this.sound.play('unlock');
+      this.award('new-face');
+      if (CHARACTERS.every((ch) => this.save.characters.includes(ch.id))) this.award('full-cast');
     } else {
       this.sound.play('click');
     }
@@ -123,7 +149,8 @@ export class Game {
     this.sound.unlock();
     if (!this.inMenus) return;
     if (name === 'characters') this.refreshCharacters();
-    this.setState(name === 'characters' ? STATE.CHARACTERS : name === 'records' ? STATE.RECORDS : STATE.MENU);
+    const target = { characters: STATE.CHARACTERS, records: STATE.RECORDS, awards: STATE.AWARDS }[name] || STATE.MENU;
+    this.setState(target);
   }
 
   // Back to the title screen with a fresh scene behind it.
@@ -147,6 +174,31 @@ export class Game {
     this.toMenu();
   }
 
+  // Lap-complete screen: carry on into the next, faster lap.
+  continueLap() {
+    if (this.state !== STATE.LAPCLEAR || this.stateT < 0.6) return;
+    this.obstacles.clearAhead(this.player.x, this.speed);
+    this.power.grace = Math.max(this.power.grace, 1);
+    this.setState(STATE.PLAYING);
+  }
+
+  // Lap-complete screen: stop here and take the result.
+  endAtLapClear() {
+    if (this.state === STATE.LAPCLEAR && this.stateT >= 0.6) this.gameOver();
+  }
+
+  lapClear() {
+    const lap = this.regions.lap;
+    this.ui.setLapClear({
+      lap,
+      meters: Math.floor(this.meters),
+      coins: this.runCoins,
+      faster: Math.round(CONFIG.lapSpeedBonus * lap * 100),
+    });
+    this.sound.play('lapclear');
+    this.setState(STATE.LAPCLEAR);
+  }
+
   retry() {
     if (this.state === STATE.OVER || this.inMenus) this.start();
   }
@@ -159,7 +211,9 @@ export class Game {
   setState(s) {
     this.state = s;
     this.stateT = 0;
-    const overlay = { menu: 'menu', characters: 'characters', records: 'records', paused: 'paused', over: 'gameover' }[s] || null;
+    const overlay =
+      { menu: 'menu', characters: 'characters', records: 'records', awards: 'awards', lapclear: 'lapclear', paused: 'paused', over: 'gameover' }[s] ||
+      null;
     this.ui.show(overlay);
     this.ui.setPauseVisible(s === STATE.PLAYING);
   }
@@ -195,6 +249,9 @@ export class Game {
     this.player.mounted = false;
     this.hinted = {};
     this.runCoins = 0;
+    this.momoSmash = 0;
+    this.rideSmash = 0;
+    this.magnetCoins = 0;
     this.coinStreak = 0;
     this.lastCoinT = -1;
     this.runSouvenirs = [];
@@ -232,7 +289,12 @@ export class Game {
         break;
       case STATE.CHARACTERS:
       case STATE.RECORDS:
+      case STATE.AWARDS:
         if (action === 'pause') this.setState(STATE.MENU);
+        break;
+      case STATE.LAPCLEAR:
+        // A longer delay than the buttons: the player was probably mid-tap when this appeared.
+        if (action === 'jump' && this.stateT > 1) this.continueLap();
         break;
       case STATE.PLAYING:
         if (action === 'slide' && this.player.mounted) break;
@@ -255,8 +317,11 @@ export class Game {
   enterRegion() {
     const region = this.regions.current;
     const lap = this.regions.lap;
+    // Crossing back into Kathmandu mid-run means the whole route is done (not a ?start= jump onto lap 2).
+    const lapDone = lap > 0 && this.regions.index === 0 && this.state === STATE.PLAYING && this.meters - this.runStart > 1;
     this.hud.showBanner(region, lap);
-    this.sound.play(lap > 0 && this.regions.index === 0 ? 'lap' : 'region');
+    if (!lapDone) this.sound.play(lap > 0 && this.regions.index === 0 ? 'lap' : 'region');
+    if (REGION_AWARDS[region.id]) this.award(REGION_AWARDS[region.id]);
     // Each region hides one souvenir per lap, somewhere in its middle stretch.
     this.souvenirAt = this.meters + 250 + this.rng() * 450;
     if (!DEBUG.startMeters && !this.save.regions.includes(region.id)) {
@@ -264,9 +329,17 @@ export class Game {
       writeSave(this.save);
       this.refreshPlaces();
     }
+    if (lapDone) {
+      this.award('across-nepal');
+      if (lap >= 2) this.award('faster-still');
+      this.lapClear();
+    }
   }
 
   collectPower(id) {
+    if (id === 'momo') this.momoSmash = 0;
+    if (id === 'yak') this.rideSmash = 0;
+    if (id === 'flag') this.magnetCoins = 0;
     this.power.activate(id);
     this.hud.toast(POWERUPS[id].name, '#ffe08a');
     this.sound.play(id);
@@ -279,6 +352,8 @@ export class Game {
     }
     const region = REGIONS.find((r) => r.collectible === item.id);
     this.runSouvenirs.push(item.id);
+    this.award('souvenir');
+    if (new Set([...this.save.souvenirs, ...this.runSouvenirs]).size >= REGIONS.length) this.award('collector');
     this.hud.toast(`Souvenir: ${region ? region.souvenirName : item.id}!`, '#ffd75a');
     this.sound.play('souvenir');
   }
@@ -288,6 +363,9 @@ export class Game {
     this.coinStreak = this.time - this.lastCoinT < 0.45 ? this.coinStreak + 1 : 0;
     this.lastCoinT = this.time;
     this.sound.play('coin', this.coinStreak);
+    if (this.runCoins >= 100) this.award('pocketful');
+    if (this.coinStreak + 1 >= 25) this.award('coin-streak');
+    if (this.power.magnet && ++this.magnetCoins >= 40) this.award('magnet');
   }
 
   // Called by the obstacle field each time it spawns an obstacle; places coins and due items.
@@ -310,6 +388,9 @@ export class Game {
         o.knock();
         this.shake = Math.max(this.shake, 0.12);
         this.sound.play('smash');
+        if (this.power.riding) {
+          if (++this.rideSmash >= 8) this.award('yak-attack');
+        } else if (++this.momoSmash >= 5) this.award('momo-power');
       }
     } else if (this.power.grace > 0) {
       o.ghost = true;
@@ -325,6 +406,7 @@ export class Game {
       this.shake = 0.2;
       this.hud.toast('Sherpa oxygen saved you!', '#9fd3ff');
       this.sound.play('saved');
+      this.award('close-call');
     } else {
       this.die();
     }
@@ -343,6 +425,8 @@ export class Game {
     const result = { score, isNew: false, rank: 0 };
     if (DEBUG.startMeters) return result;
     this.save.coins += this.runCoins;
+    this.save.stats.runs++;
+    this.save.stats.coinsEarned += this.runCoins;
     for (const id of this.runSouvenirs) if (!this.save.souvenirs.includes(id)) this.save.souvenirs.push(id);
     if (score > this.best) {
       this.best = score;
@@ -358,6 +442,8 @@ export class Game {
     }
     if (score >= 300) this.save.tutorialDone = true;
     writeSave(this.save);
+    if (this.save.stats.coinsEarned >= 3000) this.award('savings');
+    if (this.save.stats.runs >= 25) this.award('regular');
     this.refreshPlaces();
     this.refreshCharacters();
     this.ui.setRecords(this.save.scores);
@@ -390,7 +476,7 @@ export class Game {
 
   update(dt) {
     this.stateT += dt;
-    if (this.state === STATE.PAUSED) return;
+    if (this.state === STATE.PAUSED || this.state === STATE.LAPCLEAR) return;
     this.time += dt;
     this.hud.update(dt);
     if (this.shake > 0) this.shake -= dt;
@@ -431,6 +517,7 @@ export class Game {
         );
         this.pickups.update(dt, dx, this.player.hitbox(), this.power.magnet, () => this.collectCoin(), (it) => this.collectItem(it));
         this.tutorialHints();
+        if (this.meters - this.runStart >= 100) this.award('first-steps');
         const hit = this.obstacles.hit(this.player);
         if (hit) this.handleHit(hit);
         break;
@@ -447,7 +534,7 @@ export class Game {
   // The runner plus power-up visuals: momo speed lines, magnet flags, and a flicker while in grace.
   drawRunner(ctx) {
     const p = this.player;
-    const playing = this.state === STATE.PLAYING || this.state === STATE.PAUSED;
+    const playing = this.state === STATE.PLAYING || this.state === STATE.PAUSED || this.state === STATE.LAPCLEAR;
     if (playing && this.power.boost > 0.05) {
       ctx.strokeStyle = `rgba(255,200,120,${0.6 * this.power.boost})`;
       ctx.lineWidth = 3;

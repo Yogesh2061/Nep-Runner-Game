@@ -26,6 +26,7 @@
           <button class="btn primary" data-do="play">Play</button>
           <button class="btn" data-do="characters">Runners</button>
           <button class="btn" data-do="records">Records</button>
+          <button class="btn" data-do="awards">Achievements</button>
         </div>
         <p class="hint">Running as <b id="menu-char">Trail runner</b> · or press <kbd>Space</kbd> to start</p>
         <ul class="controls">
@@ -71,6 +72,37 @@
         <p class="hint">Coins and souvenirs are kept if you end the run.</p>
       </div>
     </div>
+
+    <div id="lapclear" class="overlay hidden">
+      <div class="card">
+        <div class="flags" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <h2 id="lc-title">Congratulations!</h2>
+        <p id="lc-text">You ran all the way across Nepal, from Kathmandu to Everest Base Camp.</p>
+        <p class="big"><span id="lc-distance">0</span> m</p>
+        <p class="coins"><span id="lc-coins">0</span> coins so far</p>
+        <p class="ask" id="lc-ask">Can you complete it again, faster?</p>
+        <div class="buttons">
+          <button class="btn primary" data-do="continue">Run faster!</button>
+          <button class="btn" data-do="endrun">End run</button>
+        </div>
+        <p class="hint">or press <kbd>Space</kbd> to carry on</p>
+      </div>
+    </div>
+
+    <div id="awards" class="overlay hidden">
+      <div class="card wide">
+        <div class="head">
+          <h2>Achievements</h2>
+          <p class="coins"><span id="awards-count">0 / 0</span></p>
+        </div>
+        <ul id="awards-list" class="awards"></ul>
+        <div class="buttons">
+          <button class="btn" data-do="menu">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <div id="characters" class="overlay hidden">
       <div class="card wide">

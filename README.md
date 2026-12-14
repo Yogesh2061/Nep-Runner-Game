@@ -47,10 +47,18 @@ Spend banked coins on new runners under **Runners** on the menu. Each has a smal
 | Sherpa | 300 | Blizzards barely hide the path |
 | Gurkha | 600 | Starts every run with a Sherpa oxygen |
 | Sadhu | 900 | Power-ups last 50% longer |
-| Newari dancer | 1200 | Double jump (tap again in the air) |
+| Lakhey | 1200 | Double jump (tap again in the air) |
 | Yeti | 2000 | Every coin counts double |
 
 Every runner has the same hitbox, so a bigger drawing is never a disadvantage.
+
+## Finishing the route
+
+When you reach Kathmandu again after Everest Base Camp, the game stops to congratulate you and shows your distance and coins. It then asks whether you can complete the route again at a higher speed: each lap is 15% faster than the last. Choose **Run faster!** (or press Space) to carry on, with the track ahead cleared, or **End run** to take your result.
+
+## Achievements
+
+There are 18 achievements, each paying a one-off coin reward when you earn it. They are shown under **Achievements** on the menu, for example reaching Pokhara, Mustang and Everest Base Camp, completing the route (once and twice in one run), coin and souvenir goals, power-up feats, unlocking runners, and finishing 25 runs. Runs started with `?start=` don't earn achievements.
 
 ## Records
 
@@ -117,12 +125,13 @@ The empty `.nojekyll` file tells Pages to serve the files exactly as they are.
 ## Project layout
 
 ```
-index.html, style.css   page, overlays (menu, runners, records, game over, pause)
+index.html, style.css   page, overlays (menu, runners, records, achievements, route complete, game over, pause)
 src/main.js             canvas sizing, game loop, DOM wiring
 src/game.js             state machine, speed, distance, scoring
 src/config.js           all gameplay tuning numbers
 src/player.js           runner physics and vector drawing (styled per character)
 src/characters.js       the six runners: price, perk and look
+src/achievements.js     the achievement list and rewards
 src/obstacles.js        spawning, spacing (by arrival time), moving obstacles, collisions
 src/regions.js          the route: region data + RegionManager (banners, crossfades, laps)
 src/background.js       parallax layers and crossfade between regions
@@ -152,4 +161,4 @@ The banner, crossfade, lap loop and unlock saving work automatically.
 2. ~~All 8 regions, with region-specific obstacles and effects (wind, blizzard), plus sound effects~~
 3. ~~Coins, regional collectibles, power-ups (momo, yak ride, prayer flag, Sherpa oxygen)~~
 4. ~~Menus, character select with perks (spend coins to unlock), records board, first-run hints~~
-5. Daily challenge, achievements
+5. ~~Achievements, route-complete screen~~

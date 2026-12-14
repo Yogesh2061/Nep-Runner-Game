@@ -350,6 +350,7 @@ kbd {
 }
 
 .chars .btn {
+  white-space: nowrap;
   font-size: 0.8em;
   padding: 0.2em 0.6em;
   justify-self: start;
@@ -394,11 +395,116 @@ kbd {
   font-weight: 800;
 }
 
+.ask {
+  font-size: 1.15em;
+  font-weight: 700;
+  color: #9fd3ff;
+}
+
+#lapclear h2 {
+  color: #f1c40f;
+}
+
+.awards {
+  list-style: none;
+  padding: 0;
+  margin: 0.6em 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, 15.5em);
+  gap: 0.4em;
+  text-align: left;
+}
+
+.awards li {
+  display: grid;
+  grid-template-columns: 1.6em 1fr auto;
+  align-items: center;
+  column-gap: 0.4em;
+  padding: 0.3em 0.5em;
+  border-radius: 0.5em;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.awards li.earned {
+  border: 1px solid rgba(241, 196, 15, 0.7);
+  background: rgba(241, 196, 15, 0.12);
+  color: #fff;
+}
+
+.awards .star {
+  font-size: 1.3em;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.awards li.earned .star {
+  color: #f1c40f;
+}
+
+.awards .name {
+  font-weight: 700;
+  font-size: 0.8em;
+  line-height: 1.15;
+}
+
+.awards .desc {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+.awards .reward {
+  font-size: 0.72em;
+  color: #ffd75a;
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  top: calc(10px * var(--s));
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: max(10px, calc(15px * var(--s)));
+  padding: 0.35em 1em;
+  border-radius: 0.6em;
+  background: rgba(15, 23, 36, 0.88);
+  border: 1px solid #f1c40f;
+  box-shadow: 0 0.4em 1.4em rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: toast-in 0.25s ease-out;
+}
+
+.toast .star {
+  color: #f1c40f;
+  font-size: 1.4em;
+}
+
+.toast small {
+  display: block;
+  opacity: 0.75;
+}
+
+.toast .reward {
+  color: #ffd75a;
+  font-weight: 700;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, -0.6em); }
+}
+
 #go-rank {
   color: #ffe08a;
 }
 
 @media (orientation: portrait) and (max-width: 820px) {
   .rotate { display: block; }
-  .tag, .controls, .places, .chars .perk { display: none; }
+  .tag, .controls, .places, .chars .perk, .awards .desc { display: none; }
 }

@@ -8,7 +8,7 @@ import { CHARACTERS } from './characters.js';
 export class Player {
   constructor() {
     this.x = 180;
-    this.canDoubleJump = false; // the Newari dancer's perk
+    this.canDoubleJump = false; // Lakhey's perk
     this.style = CHARACTERS[0].style;
     this.reset();
   }
@@ -335,7 +335,7 @@ function drawFigure(ctx, pose, st, t = 0) {
     ctx.fill();
   }
 
-  if (st.extra === 'skirt') {
+  if (st.extra === 'skirt' || st.extra === 'lakhey') {
     // Flared dance skirt with a gold hem, swaying with the stride.
     const sway = Math.sin(t * 10) * 2;
     ctx.fillStyle = st.shirt;
@@ -363,6 +363,12 @@ function drawFigure(ctx, pose, st, t = 0) {
   drawLeg(ctx, hip, legs[0], st.skin, st);
 
   const [hx, hy] = head;
+  if (st.extra === 'lakhey') {
+    drawLakhey(ctx, hx, hy, st, t);
+    stroke(ctx, [shoulder, ...arms[0]], st.skin, 6);
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = st.skin;
   ctx.beginPath();
   ctx.arc(hx, hy, st.extra === 'yeti' ? 10 : 8, 0, Math.PI * 2);
@@ -399,6 +405,64 @@ function drawFigure(ctx, pose, st, t = 0) {
 
   stroke(ctx, [shoulder, ...arms[0]], st.skin, st.extra === 'yeti' ? 8 : 6);
   ctx.restore();
+}
+
+// Lakhey: a big red demon mask with bulging eyes and fangs, under a long wild mane.
+function drawLakhey(ctx, hx, hy, st, t) {
+  // Mane streaming back, swaying as he dances.
+  ctx.fillStyle = st.mane;
+  ctx.beginPath();
+  ctx.moveTo(hx + 4, hy - 13);
+  for (let i = 0; i <= 6; i++) {
+    const a = i / 6;
+    const sway = Math.sin(t * 11 + i * 0.9) * 3;
+    ctx.lineTo(hx - 12 - a * 14 + sway * 0.4, hy - 12 + a * 30 + sway);
+    ctx.lineTo(hx - 6 - a * 10, hy - 8 + a * 26);
+  }
+  ctx.lineTo(hx - 2, hy + 12);
+  ctx.closePath();
+  ctx.fill();
+  // Mask.
+  ctx.fillStyle = st.mask;
+  ctx.beginPath();
+  ctx.ellipse(hx + 1, hy, 10, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Gold crown band and hair tuft on top.
+  ctx.fillStyle = '#e0aa3e';
+  ctx.fillRect(hx - 8, hy - 11, 17, 3);
+  ctx.fillStyle = st.mane;
+  ctx.beginPath();
+  ctx.ellipse(hx, hy - 13, 8, 3.5, 0, Math.PI, 0);
+  ctx.fill();
+  // Bulging eye, brow and nostril.
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(hx + 5, hy - 2, 3.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1b1b1b';
+  ctx.beginPath();
+  ctx.arc(hx + 6, hy - 2, 1.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#1b1b1b';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(hx + 1, hy - 6.5);
+  ctx.lineTo(hx + 9, hy - 5);
+  ctx.stroke();
+  // Grinning mouth with fangs.
+  ctx.fillStyle = '#5b0f0f';
+  ctx.beginPath();
+  ctx.ellipse(hx + 6, hy + 5, 4.5, 2.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(hx + 3, hy + 3);
+  ctx.lineTo(hx + 4.5, hy + 8);
+  ctx.lineTo(hx + 5.5, hy + 3);
+  ctx.moveTo(hx + 7.5, hy + 3);
+  ctx.lineTo(hx + 8.8, hy + 8);
+  ctx.lineTo(hx + 10, hy + 3);
+  ctx.fill();
 }
 
 // Slightly darker version of a #rrggbb colour, for the far leg.

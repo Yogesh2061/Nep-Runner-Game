@@ -13,10 +13,34 @@ const canvas = $('game');
 const ctx = canvas.getContext('2d');
 const sessionStart = Date.now();
 const previews = []; // { canvas, style } for the character select screen
+const toastQueue = [];
+
+function showToast() {
+  const a = toastQueue[0];
+  const el = $('toast');
+  if (!a) {
+    el.classList.add('hidden');
+    return;
+  }
+  el.innerHTML = '<span class="star">★</span><span><b></b><small></small></span><span class="reward"></span>';
+  el.querySelector('b').textContent = a.name;
+  el.querySelector('small').textContent = a.desc;
+  el.querySelector('.reward').textContent = `+${a.reward} coins`;
+  // Restart the entry animation.
+  el.classList.add('hidden');
+  void el.offsetWidth;
+  el.classList.remove('hidden');
+  setTimeout(() => {
+    toastQueue.shift();
+    showToast();
+  }, 2800);
+}
 
 const ui = {
   show(name) {
-    for (const id of ['menu', 'gameover', 'paused', 'characters', 'records']) $(id).classList.toggle('hidden', id !== name);
+    for (const id of ['menu', 'gameover', 'paused', 'characters', 'records', 'awards', 'lapclear']) {
+      $(id).classList.toggle('hidden', id !== name);
+    }
   },
   setBest(best) {
     document.querySelectorAll('[data-best]').forEach((n) => (n.textContent = best));
@@ -97,6 +121,39 @@ const ui = {
     $('records-empty').classList.toggle('hidden', scores.length > 0);
     document.querySelector('#records table').classList.toggle('hidden', scores.length === 0);
   },
+  setLapClear({ lap, meters, coins, faster }) {
+    $('lc-title').textContent = lap === 1 ? 'Congratulations!' : `Route complete × ${lap}!`;
+    $('lc-text').textContent =
+      lap === 1
+        ? 'You ran all the way across Nepal, from Kathmandu to Everest Base Camp.'
+        : `You've crossed Nepal ${lap} times in one run. Incredible legs!`;
+    $('lc-distance').textContent = meters;
+    $('lc-coins').textContent = coins;
+    $('lc-ask').textContent = `Can you complete it again at +${faster}% speed?`;
+  },
+  setAchievements(list) {
+    $('awards-count').textContent = `${list.filter((a) => a.earned).length} / ${list.length}`;
+    $('awards-list').replaceChildren(
+      ...list.map((a) => {
+        const li = document.createElement('li');
+        if (a.earned) li.className = 'earned';
+        li.innerHTML = '<span class="star">★</span><span class="name"></span><span class="reward"></span>';
+        const name = li.querySelector('.name');
+        name.textContent = a.name;
+        const desc = document.createElement('span');
+        desc.className = 'desc';
+        desc.textContent = a.desc;
+        name.append(desc);
+        li.querySelector('.reward').textContent = `+${a.reward}`;
+        return li;
+      }),
+    );
+  },
+  // Achievement pop-ups, one at a time.
+  achievement(a) {
+    toastQueue.push(a);
+    if (toastQueue.length === 1) showToast();
+  },
   setPlaces(places) {
     const list = $('places');
     list.replaceChildren(
@@ -130,7 +187,14 @@ stage.addEventListener('click', (e) => {
       break;
     case 'characters':
     case 'records':
+    case 'awards':
       game.openScreen(btn.dataset.do);
+      break;
+    case 'continue':
+      game.continueLap();
+      break;
+    case 'endrun':
+      game.endAtLapClear();
       break;
     case 'menu':
       if (game.state === 'over') game.toMenu();

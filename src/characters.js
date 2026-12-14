@@ -8,7 +8,8 @@
 //   hat              'topi' | 'beanie' | 'gurkha' | 'bun' | 'crown' | 'none'
 //   hatColor         main hat colour
 //   pack             backpack colour or null
-//   extra            'khukuri' | 'beard' | 'skirt' | 'yeti' | null
+//   extra            'khukuri' | 'beard' | 'skirt' | 'lakhey' | 'yeti' | null
+//   mask / mane      Lakhey only: mask and hair colours
 //   scale            drawing scale (the hitbox is the same for everyone, so it's fair)
 export const CHARACTERS = [
   {
@@ -44,12 +45,12 @@ export const CHARACTERS = [
     style: { skin: '#a98b73', skinBack: '#8d725d', shirt: '#e67e22', shorts: '#e67e22', shoe: '#8d725d', hat: 'bun', hatColor: '#3e2a1e', pack: null, extra: 'beard' },
   },
   {
-    id: 'dancer',
-    name: 'Newari dancer',
-    nameNe: 'नेवारी नर्तक',
+    id: 'lakhey',
+    name: 'Lakhey',
+    nameNe: 'लाखे',
     price: 1200,
-    perk: 'Light on the feet: double jump (tap again in the air).',
-    style: { skin: '#d19a6a', skinBack: '#b07f55', shirt: '#c0392b', shorts: '#8e1e14', shoe: '#d9a63a', hat: 'crown', hatColor: '#e0aa3e', pack: null, extra: 'skirt' },
+    perk: 'The masked demon dancer of Kathmandu festivals: double jump (tap again in the air).',
+    style: { skin: '#d19a6a', skinBack: '#b07f55', shirt: '#1e6f50', shorts: '#8e1e14', shoe: '#d9a63a', hat: 'none', pack: null, extra: 'lakhey', mask: '#d63031', mane: '#3b2418' },
   },
   {
     id: 'yeti',
